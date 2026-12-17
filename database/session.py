@@ -10,11 +10,11 @@ load_dotenv()
 # Создаём ссылку для подключения к бд
 database_url = URL.create(
     drivername="postgresql+psycopg",
-    username=os.getenv("username"),
-    password=os.getenv("password"),
-    port=os.getenv("port"),
-    database=os.getenv("database"),
-    host=os.getenv("host")
+    username=os.getenv("USERNAME"),
+    password=os.getenv("PASSWORD"),
+    port=os.getenv("PORT"),
+    database=os.getenv("DATABASE"),
+    host=os.getenv("HOST")
 )
 
 engine = create_engine(database_url)
