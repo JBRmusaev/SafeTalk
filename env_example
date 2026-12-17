@@ -1,5 +1,9 @@
-host=
-port=
-database=
-username=
-password=
+# Для БД
+HOST=
+PORT=
+DATABASE=
+USERNAME=
+PASSWORD=
+
+# Для python
+SECRET_KEY=
