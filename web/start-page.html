@@ -3,34 +3,162 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SafeTalk — Видеозвонки без ограничений</title>
+    <title>SafeTalk — Видеозвонки и встречи</title>
     <style>
         :root {
-            --bg-page: #f6f7f9;
-            --bg-card: #ffffff;
-            --bg-input: #f0f2f5;
-            --text-main: #111827;
-            --text-muted: #6b7280;
+            --bg-card: rgba(255, 255, 255, 0.88);
+            --bg-input: rgba(241, 245, 249, 0.94);
+            --text-main: #0f172a;
+            --text-muted: #475569;
             --green: #10b981;
             --green-hover: #059669;
-            --green-soft: #ecfdf5;
-            --border: rgba(0, 0, 0, 0.07);
-            --shadow: 0 12px 32px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.03);
+            --green-soft: #d1fae5;
+            --border: rgba(255, 255, 255, 0.8);
+            --shadow: 0 24px 50px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.14);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-page);
+            background: linear-gradient(180deg, #0d212b 0%, #1c3f4d 45%, #3b6978 80%, #6b99a6 100%);
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             -webkit-font-smoothing: antialiased;
+            position: relative;
+            overflow-x: hidden;
         }
 
+        /* === ЧИСТЫЙ CSS ЗИМНИЙ ЛЕС НА ВЕТРУ === */
+        .winter-scene {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .sky-glow {
+            position: absolute;
+            top: 8%;
+            right: 18%;
+            width: 520px;
+            height: 520px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(214, 245, 252, 0.35) 0%, rgba(214, 245, 252, 0) 70%);
+            animation: pulseGlow 8s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes pulseGlow {
+            0% { transform: scale(1) translate(0, 0); opacity: 0.7; }
+            100% { transform: scale(1.15) translate(-25px, 15px); opacity: 1; }
+        }
+
+        .forest-layer {
+            position: absolute;
+            bottom: -15px;
+            left: -5%;
+            width: 110%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            pointer-events: none;
+        }
+
+        .pine {
+            transform-origin: bottom center;
+            animation: windSway 4.5s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        .pine:nth-child(2n) { animation-duration: 5.4s; animation-delay: -1.2s; }
+        .pine:nth-child(3n) { animation-duration: 3.9s; animation-delay: -2.5s; }
+        .pine:nth-child(4n) { animation-duration: 6.1s; animation-delay: -0.7s; }
+
+        @keyframes windSway {
+            0% { transform: rotate(-2.5deg) skewX(-1deg); }
+            50% { transform: rotate(1.8deg) skewX(0.8deg); }
+            100% { transform: rotate(4.2deg) skewX(2deg); }
+        }
+
+        .layer-back .pine {
+            animation-name: windSwayBack;
+        }
+
+        @keyframes windSwayBack {
+            0% { transform: rotate(-1.2deg); }
+            100% { transform: rotate(2.2deg); }
+        }
+
+        .fog-band {
+            position: absolute;
+            bottom: 0;
+            left: -20%;
+            width: 140%;
+            height: 38vh;
+            background: linear-gradient(to top, rgba(215, 238, 245, 0.42), rgba(215, 238, 245, 0));
+            animation: driftFog 12s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes driftFog {
+            0% { transform: translateX(-4%); }
+            100% { transform: translateX(4%); }
+        }
+
+        .snow-layer {
+            position: absolute;
+            inset: -100vh 0 0 0;
+            background-image: 
+                radial-gradient(3px 3px at 10% 15%, rgba(255,255,255,0.85) 50%, transparent 100%),
+                radial-gradient(4px 4px at 25% 45%, rgba(255,255,255,0.75) 50%, transparent 100%),
+                radial-gradient(2.5px 2.5px at 42% 20%, rgba(255,255,255,0.9) 50%, transparent 100%),
+                radial-gradient(3.5px 3.5px at 58% 65%, rgba(255,255,255,0.8) 50%, transparent 100%),
+                radial-gradient(3px 3px at 73% 30%, rgba(255,255,255,0.85) 50%, transparent 100%),
+                radial-gradient(4.5px 4.5px at 88% 75%, rgba(255,255,255,0.7) 50%, transparent 100%),
+                radial-gradient(2.5px 2.5px at 18% 82%, rgba(255,255,255,0.85) 50%, transparent 100%),
+                radial-gradient(3.5px 3.5px at 64% 88%, rgba(255,255,255,0.75) 50%, transparent 100%),
+                radial-gradient(3px 3px at 92% 12%, rgba(255,255,255,0.9) 50%, transparent 100%);
+            background-size: 550px 550px;
+            animation: snowfall 9s linear infinite;
+            pointer-events: none;
+        }
+
+        .snow-layer.fast {
+            background-size: 380px 380px;
+            opacity: 0.7;
+            animation: snowfallWind 6s linear infinite;
+        }
+
+        @keyframes snowfall {
+            0% { transform: translateY(0) translateX(0); }
+            100% { transform: translateY(550px) translateX(65px); }
+        }
+
+        @keyframes snowfallWind {
+            0% { transform: translateY(0) translateX(0); }
+            100% { transform: translateY(380px) translateX(110px); }
+        }
+
+        .readability-shade {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(100deg, rgba(7, 18, 24, 0.65) 0%, rgba(7, 18, 24, 0.25) 55%, rgba(7, 18, 24, 0.15) 100%);
+            pointer-events: none;
+        }
+
+        header, main, footer {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Шапка */
         header {
             width: 100%;
             max-width: 1140px;
@@ -48,7 +176,8 @@
             font-size: 21px;
             font-weight: 800;
             text-decoration: none;
-            color: var(--text-main);
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
         }
 
         .logo-badge {
@@ -60,6 +189,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
         }
 
         .user-status {
@@ -69,24 +199,28 @@
         }
 
         .user-pill {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.92);
             padding: 7px 14px;
             border-radius: 999px;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 700;
+            color: var(--text-main);
         }
 
         .btn-logout {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            font-size: 14px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 13px;
             font-weight: 600;
             cursor: pointer;
+            transition: background 0.15s;
         }
-        .btn-logout:hover { color: var(--text-main); }
+        .btn-logout:hover { background: rgba(255, 255, 255, 0.3); }
 
+        /* Основной блок */
         main {
             width: 100%;
             max-width: 1140px;
@@ -98,10 +232,12 @@
             align-items: center;
         }
 
+        /* Левая колонка */
         .info-side {
             display: flex;
             flex-direction: column;
             gap: 28px;
+            color: #ffffff;
         }
 
         .hero-icon {
@@ -113,14 +249,16 @@
             align-items: center;
             justify-content: center;
             color: #fff;
-            box-shadow: 0 16px 32px rgba(16, 185, 129, 0.25);
+            box-shadow: 0 16px 32px rgba(16, 185, 129, 0.4);
         }
 
         h1 {
-            font-size: 38px;
+            font-size: 40px;
             font-weight: 800;
             line-height: 1.15;
             letter-spacing: -0.025em;
+            color: #ffffff;
+            text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
         }
 
         .features {
@@ -139,18 +277,30 @@
             width: 36px;
             height: 36px;
             border-radius: 10px;
-            background: var(--green-soft);
-            color: var(--green-hover);
+            background: rgba(16, 185, 129, 0.28);
+            border: 1px solid rgba(52, 211, 153, 0.5);
+            color: #6ee7b7;
+            font-weight: 800;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 700;
             flex-shrink: 0;
         }
 
-        .feat-item h3 { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
-        .feat-item p { font-size: 14px; color: var(--text-muted); }
+        .feat-item h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 2px;
+            color: #ffffff;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        .feat-item p {
+            font-size: 14px;
+            color: rgba(241, 245, 249, 0.9);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+        }
 
+        /* Правая колонка */
         .cards-side {
             display: flex;
             flex-direction: column;
@@ -159,6 +309,8 @@
 
         .card {
             background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border-radius: 24px;
             padding: 28px;
             box-shadow: var(--shadow);
@@ -182,8 +334,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
-            font-weight: 700;
             margin-bottom: 4px;
         }
 
@@ -200,9 +350,10 @@
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
-            transition: background 0.15s;
+            transition: background 0.15s, transform 0.1s;
         }
         .btn-green:hover { background: var(--green-hover); }
+        .btn-green:active { transform: scale(0.99); }
 
         .btn-secondary {
             width: 100%;
@@ -216,8 +367,9 @@
             cursor: pointer;
             transition: background 0.15s;
         }
-        .btn-secondary:hover { background: #e5e7eb; }
+        .btn-secondary:hover { background: #e2e8f0; }
 
+        /* Карточка входа по ссылке */
         .join-card {
             display: flex;
             flex-direction: column;
@@ -228,6 +380,18 @@
             display: flex;
             align-items: center;
             gap: 12px;
+        }
+
+        .join-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--green-soft);
+            color: var(--green-hover);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
         }
 
         .join-form {
@@ -260,11 +424,12 @@
             cursor: pointer;
         }
 
+        /* Модалка */
         .modal-bg {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(4px);
+            background: rgba(9, 20, 28, 0.65);
+            backdrop-filter: blur(8px);
             display: none;
             align-items: center;
             justify-content: center;
@@ -279,7 +444,7 @@
             background: #fff;
             border-radius: 24px;
             padding: 28px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.3);
             position: relative;
         }
 
@@ -314,27 +479,29 @@
 
         .hidden { display: none !important; }
 
+        /* Уведомление */
         .toast {
             position: fixed;
             bottom: 24px;
             left: 50%;
-            transform: translateX(-50%);
-            background: var(--text-main);
+            transform: translateX(-50%) translateY(20px);
+            background: #0f172a;
             color: #fff;
             padding: 12px 22px;
             border-radius: 14px;
             font-size: 14px;
             font-weight: 600;
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+            border: 1px solid rgba(255,255,255,0.15);
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.2s ease, visibility 0.2s ease;
+            transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
             z-index: 200;
         }
         .toast.show {
             opacity: 1;
             visibility: visible;
+            transform: translateX(-50%) translateY(0);
         }
 
         footer {
@@ -343,7 +510,7 @@
             margin: 0 auto;
             padding: 18px 24px;
             font-size: 13px;
-            color: var(--text-muted);
+            color: rgba(241, 245, 249, 0.85);
             display: flex;
             justify-content: space-between;
         }
@@ -355,27 +522,108 @@
 </head>
 <body>
 
+    <div class="winter-scene">
+        <div class="sky-glow"></div>
+
+        <div class="forest-layer layer-back" style="opacity: 0.65;">
+            <svg class="pine" width="140" height="340" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+                <polygon points="45,110 24,160 60,148 96,160 75,110" fill="#7aa6b3"/>
+            </svg>
+            <svg class="pine" width="160" height="410" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+                <polygon points="45,110 24,160 60,148 96,160 75,110" fill="#7aa6b3"/>
+            </svg>
+            <svg class="pine" width="130" height="310" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+            </svg>
+            <svg class="pine" width="170" height="430" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+                <polygon points="45,110 24,160 60,148 96,160 75,110" fill="#7aa6b3"/>
+            </svg>
+            <svg class="pine" width="150" height="370" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+            </svg>
+            <svg class="pine" width="160" height="400" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+                <polygon points="45,110 24,160 60,148 96,160 75,110" fill="#7aa6b3"/>
+            </svg>
+            <svg class="pine" width="145" height="350" viewBox="0 0 120 300">
+                <polygon points="60,10 20,110 45,110 15,190 40,190 5,280 115,280 80,190 105,190 75,110 100,110" fill="#173842"/>
+                <polygon points="60,10 34,75 60,65 86,75" fill="#7aa6b3"/>
+            </svg>
+        </div>
+
+        <div class="fog-band"></div>
+
+        <div class="forest-layer">
+            <svg class="pine" width="210" height="520" viewBox="0 0 120 300">
+                <rect x="53" y="270" width="14" height="30" fill="#08161c"/>
+                <polygon points="60,8 18,105 44,105 12,188 38,188 4,275 116,275 82,188 108,188 76,105 102,105" fill="#0b1f26"/>
+                <polygon points="60,8 32,72 60,60 88,72" fill="#cce6ee"/>
+                <polygon points="44,105 22,158 60,144 98,158 76,105" fill="#b4d6e0"/>
+                <polygon points="38,188 14,242 60,226 106,242 82,188" fill="#9bc4d1"/>
+            </svg>
+            <svg class="pine" width="185" height="440" viewBox="0 0 120 300">
+                <rect x="53" y="270" width="14" height="30" fill="#08161c"/>
+                <polygon points="60,8 18,105 44,105 12,188 38,188 4,275 116,275 82,188 108,188 76,105 102,105" fill="#0b1f26"/>
+                <polygon points="60,8 32,72 60,60 88,72" fill="#cce6ee"/>
+                <polygon points="44,105 22,158 60,144 98,158 76,105" fill="#b4d6e0"/>
+            </svg>
+            <svg class="pine" width="230" height="560" viewBox="0 0 120 300">
+                <rect x="53" y="270" width="14" height="30" fill="#08161c"/>
+                <polygon points="60,8 18,105 44,105 12,188 38,188 4,275 116,275 82,188 108,188 76,105 102,105" fill="#0b1f26"/>
+                <polygon points="60,8 32,72 60,60 88,72" fill="#cce6ee"/>
+                <polygon points="44,105 22,158 60,144 98,158 76,105" fill="#b4d6e0"/>
+                <polygon points="38,188 14,242 60,226 106,242 82,188" fill="#9bc4d1"/>
+            </svg>
+            <svg class="pine" width="190" height="460" viewBox="0 0 120 300">
+                <rect x="53" y="270" width="14" height="30" fill="#08161c"/>
+                <polygon points="60,8 18,105 44,105 12,188 38,188 4,275 116,275 82,188 108,188 76,105 102,105" fill="#0b1f26"/>
+                <polygon points="60,8 32,72 60,60 88,72" fill="#cce6ee"/>
+                <polygon points="44,105 22,158 60,144 98,158 76,105" fill="#b4d6e0"/>
+            </svg>
+            <svg class="pine" width="220" height="540" viewBox="0 0 120 300">
+                <rect x="53" y="270" width="14" height="30" fill="#08161c"/>
+                <polygon points="60,8 18,105 44,105 12,188 38,188 4,275 116,275 82,188 108,188 76,105 102,105" fill="#0b1f26"/>
+                <polygon points="60,8 32,72 60,60 88,72" fill="#cce6ee"/>
+                <polygon points="44,105 22,158 60,144 98,158 76,105" fill="#b4d6e0"/>
+                <polygon points="38,188 14,242 60,226 106,242 82,188" fill="#9bc4d1"/>
+            </svg>
+        </div>
+
+        <div class="snow-layer"></div>
+        <div class="snow-layer fast"></div>
+        <div class="readability-shade"></div>
+    </div>
+
     <header>
         <a href="#" class="logo">
             <div class="logo-badge">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                     <polygon points="23 7 16 12 23 17 23 7"></polygon>
                     <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                 </svg>
             </div>
-            <span>SafeTalk</span>
+            SafeTalk
         </a>
 
         <div class="user-status hidden" id="headerUser">
-            <span class="user-pill" id="headerUsername">user</span>
-            <button class="btn-logout" onclick="logout()">Выйти</button>
+            <span class="user-pill" id="headerUsername"></span>
+            <button type="button" class="btn-logout" id="logoutBtn">Выйти</button>
         </div>
     </header>
 
     <main>
         <div class="info-side">
             <div class="hero-icon">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <polygon points="23 7 16 12 23 17 23 7"></polygon>
                     <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                 </svg>
@@ -409,32 +657,29 @@
         </div>
 
         <div class="cards-side">
-            <!-- Карточка для неавторизованных пользователей -->
             <div class="card auth-card" id="guestCard">
                 <div class="avatar-stub">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                         <circle cx="12" cy="7" r="4"></circle>
                     </svg>
                 </div>
                 <div class="card-title">Войдите в аккаунт</div>
                 <div class="card-sub">Сможете создавать свои видеовстречи и приглашать участников по ссылке</div>
-                <button class="btn-green" onclick="openModal('login')">Войти</button>
-                <button class="btn-secondary" onclick="openModal('register')">Зарегистрироваться</button>
+                <button type="button" class="btn-green" id="openLoginBtn">Войти</button>
+                <button type="button" class="btn-secondary" id="openRegisterBtn">Зарегистрироваться</button>
             </div>
 
-            <!-- Карточка для авторизованных пользователей -->
             <div class="card auth-card hidden" id="hostCard">
-                <div class="avatar-stub" id="hostAvatar" style="background: var(--green-soft); color: var(--green-hover);">U</div>
+                <div class="avatar-stub" style="background: var(--green-soft); color: var(--green-hover); font-weight: 800; font-size: 22px;" id="hostAvatar">U</div>
                 <div class="card-title" id="hostGreeting">Привет!</div>
                 <div class="card-sub">Создайте новую комнату и отправьте код собеседникам</div>
-                <button class="btn-green" onclick="createRoom()">+ Создать видеовстречу</button>
+                <button type="button" class="btn-green" id="createRoomBtn">+ Создать видеовстречу</button>
             </div>
 
-            <!-- Карточка гостевого входа по ссылке/коду (доступна всегда) -->
             <div class="card join-card">
                 <div class="join-header">
-                    <div class="feat-dot">
+                    <div class="join-icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
@@ -446,7 +691,7 @@
                     </div>
                 </div>
 
-                <form class="join-form" onsubmit="joinRoom(event)">
+                <form class="join-form" id="joinForm">
                     <input type="text" id="roomCode" class="join-input" placeholder="Введите код или ссылку..." required>
                     <button type="submit" class="btn-join">Войти</button>
                 </form>
@@ -459,14 +704,13 @@
         <span>FastAPI • PostgreSQL • WebRTC</span>
     </footer>
 
-    <!-- Модальное окно входа / регистрации -->
-    <div class="modal-bg" id="authModal" onclick="if(event.target.id==='authModal') closeModal()">
+    <div class="modal-bg" id="authModal">
         <div class="modal">
-            <button class="close-btn" onclick="closeModal()">✕</button>
-            <h2 id="modalTitle" style="font-size: 22px; font-weight: 800; margin-bottom: 4px;">Вход</h2>
-            <p id="modalDesc" style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">Введите логин и пароль</p>
+            <button type="button" class="close-btn" id="closeModalBtn">✕</button>
+            <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 6px;" id="modalTitle">Вход</h2>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;" id="modalDesc">Введите логин и пароль</p>
 
-            <form onsubmit="submitAuth(event)">
+            <form id="authForm">
                 <div class="field">
                     <label>Логин (username)</label>
                     <input type="text" id="usernameInp" minlength="3" maxlength="16" placeholder="От 3 до 16 символов" required>
@@ -485,133 +729,161 @@
     <div class="toast" id="toast"></div>
 
     <script>
-        const API_URL = "http://127.0.0.1:8000";
-        let mode = "login";
+        document.addEventListener("DOMContentLoaded", function () {
+            const API_URL = "http://127.0.0.1:8000";
+            let mode = "login";
 
-        function showToast(msg) {
-            const el = document.getElementById("toast");
-            el.textContent = msg;
-            el.classList.add("show");
-            setTimeout(() => el.classList.remove("show"), 3200);
-        }
-
-        function syncUI() {
-            const token = localStorage.getItem("safetalk_token");
-            const user = localStorage.getItem("safetalk_user");
-            const isAuth = Boolean(token && user);
-
-            document.getElementById("guestCard").classList.toggle("hidden", isAuth);
-            document.getElementById("hostCard").classList.toggle("hidden", !isAuth);
-            document.getElementById("headerUser").classList.toggle("hidden", !isAuth);
-
-            if (isAuth) {
-                document.getElementById("headerUsername").textContent = user;
-                document.getElementById("hostGreeting").textContent = `Привет, ${user}!`;
-                document.getElementById("hostAvatar").textContent = user[0].toUpperCase();
+            function showToast(msg) {
+                const el = document.getElementById("toast");
+                el.textContent = msg;
+                el.classList.add("show");
+                setTimeout(function () {
+                    el.classList.remove("show");
+                }, 3000);
             }
-        }
 
-        function openModal(newMode) {
-            mode = newMode;
-            const isReg = mode === "register";
-            document.getElementById("modalTitle").textContent = isReg ? "Регистрация" : "Вход в аккаунт";
-            document.getElementById("modalDesc").textContent = isReg ? "Создайте аккаунт организатора" : "Войдите, чтобы создавать встречи";
-            document.getElementById("modalBtn").textContent = isReg ? "Зарегистрироваться" : "Войти";
-            document.getElementById("switchText").innerHTML = isReg
-                ? 'Уже есть аккаунт? <button type="button" onclick="openModal(\'login\')">Войти</button>'
-                : 'Нет аккаунта? <button type="button" onclick="openModal(\'register\')">Зарегистрироваться</button>';
-            document.getElementById("authModal").classList.add("open");
-        }
+            function syncUI() {
+                const token = localStorage.getItem("safetalk_token");
+                const user = localStorage.getItem("safetalk_user");
+                const isAuth = Boolean(token && user);
 
-        function closeModal() {
-            document.getElementById("authModal").classList.remove("open");
-        }
+                document.getElementById("guestCard").classList.toggle("hidden", isAuth);
+                document.getElementById("hostCard").classList.toggle("hidden", !isAuth);
+                document.getElementById("headerUser").classList.toggle("hidden", !isAuth);
 
-        // 1. Регистрация / Вход (POST /register или POST /login)
-        async function submitAuth(e) {
-            e.preventDefault();
-            const username = document.getElementById("usernameInp").value.trim();
-            const password = document.getElementById("passwordInp").value;
-            const path = mode === "register" ? "/register" : "/login";
-
-            try {
-                const res = await fetch(`${API_URL}${path}`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ username, password })
-                });
-                const data = await res.json();
-
-                if (!res.ok) {
-                    showToast(data.detail || "Ошибка авторизации");
-                    return;
+                if (isAuth) {
+                    document.getElementById("headerUsername").textContent = user;
+                    document.getElementById("hostGreeting").textContent = "Привет, " + user + "!";
+                    document.getElementById("hostAvatar").textContent = user[0].toUpperCase();
                 }
+            }
 
-                localStorage.setItem("safetalk_token", data.access_token);
-                localStorage.setItem("safetalk_user", data.username);
+            function openModal(newMode) {
+                mode = newMode;
+                const isReg = mode === "register";
+                document.getElementById("modalTitle").textContent = isReg ? "Регистрация" : "Вход в аккаунт";
+                document.getElementById("modalDesc").textContent = isReg ? "Создайте аккаунт организатора" : "Войдите, чтобы создавать встречи";
+                document.getElementById("modalBtn").textContent = isReg ? "Зарегистрироваться" : "Войти";
+
+                const switchContainer = document.getElementById("switchText");
+                switchContainer.innerHTML = "";
+                const span = document.createElement("span");
+                span.textContent = isReg ? "Уже есть аккаунт? " : "Нет аккаунта? ";
+                const switchBtn = document.createElement("button");
+                switchBtn.type = "button";
+                switchBtn.textContent = isReg ? "Войти" : "Зарегистрироваться";
+                switchBtn.addEventListener("click", function () {
+                    openModal(isReg ? "login" : "register");
+                });
+                switchContainer.appendChild(span);
+                switchContainer.appendChild(switchBtn);
+
+                document.getElementById("authModal").classList.add("open");
+            }
+
+            function closeModal() {
+                document.getElementById("authModal").classList.remove("open");
+            }
+
+            function logout() {
+                localStorage.removeItem("safetalk_token");
+                localStorage.removeItem("safetalk_user");
                 syncUI();
-                closeModal();
-                showToast(`Вы вошли как ${data.username}`);
-            } catch {
-                showToast("Сервер не отвечает (запустите uvicorn)");
+                showToast("Вы вышли из аккаунта");
             }
-        }
 
-        function logout() {
-            localStorage.removeItem("safetalk_token");
-            localStorage.removeItem("safetalk_user");
-            syncUI();
-            showToast("Вы вышли из аккаунта");
-        }
+            document.getElementById("openLoginBtn").addEventListener("click", function () {
+                openModal("login");
+            });
 
-        // 2. Создание встречи (POST /rooms) — только после входа
-        async function createRoom() {
-            const token = localStorage.getItem("safetalk_token");
-            try {
-                const res = await fetch(`${API_URL}/rooms`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
+            document.getElementById("openRegisterBtn").addEventListener("click", function () {
+                openModal("register");
+            });
+
+            document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+
+            document.getElementById("authModal").addEventListener("click", function (e) {
+                if (e.target.id === "authModal") closeModal();
+            });
+
+            document.getElementById("logoutBtn").addEventListener("click", logout);
+
+            document.getElementById("authForm").addEventListener("submit", async function (e) {
+                e.preventDefault();
+                const username = document.getElementById("usernameInp").value.trim();
+                const password = document.getElementById("passwordInp").value;
+                const path = mode === "register" ? "/register" : "/login";
+
+                try {
+                    const res = await fetch(API_URL + path, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ username: username, password: password })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        showToast(data.detail || "Ошибка авторизации");
+                        return;
                     }
-                });
-                const data = await res.json();
 
-                if (!res.ok) {
-                    if (res.status === 401) logout();
-                    showToast(data.detail || "Не удалось создать встречу");
-                    return;
+                    localStorage.setItem("safetalk_token", data.access_token);
+                    localStorage.setItem("safetalk_user", data.username);
+                    syncUI();
+                    closeModal();
+                    showToast("Вы вошли как " + data.username);
+                } catch (err) {
+                    showToast("Сервер не отвечает (запустите uvicorn)");
                 }
+            });
 
-                showToast(`Комната создана! Код: ${data.room_code}`);
-            } catch {
-                showToast("Сервер не отвечает");
-            }
-        }
+            document.getElementById("createRoomBtn").addEventListener("click", async function () {
+                const token = localStorage.getItem("safetalk_token");
+                try {
+                    const res = await fetch(API_URL + "/rooms", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + token
+                        }
+                    });
+                    const data = await res.json();
 
-        // 3. Подключение по коду или ссылке (GET /rooms/{code}) — для всех
-        async function joinRoom(e) {
-            e.preventDefault();
-            const raw = document.getElementById("roomCode").value.trim();
-            const code = raw.replace(/\/$/, "").split("/").pop();
-            if (!code) return;
+                    if (!res.ok) {
+                        if (res.status === 401) logout();
+                        showToast(data.detail || "Не удалось создать встречу");
+                        return;
+                    }
 
-            try {
-                const res = await fetch(`${API_URL}/rooms/${encodeURIComponent(code)}`);
-                const data = await res.json();
-
-                if (!res.ok) {
-                    showToast(data.detail || "Встреча не найдена");
-                    return;
+                    showToast("Комната создана! Код: " + data.room_code);
+                } catch (err) {
+                    showToast("Сервер не отвечает");
                 }
+            });
 
-                showToast(`Подключаемся к комнате ${code}...`);
-            } catch {
-                showToast("Сервер не отвечает");
-            }
-        }
+            document.getElementById("joinForm").addEventListener("submit", async function (e) {
+                e.preventDefault();
+                const raw = document.getElementById("roomCode").value.trim();
+                const code = raw.replace(/\/$/, "").split("/").pop();
+                if (!code) return;
 
-        syncUI();
+                try {
+                    const res = await fetch(API_URL + "/rooms/" + encodeURIComponent(code));
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        showToast(data.detail || "Встреча не найдена");
+                        return;
+                    }
+
+                    showToast("Подключаемся к комнате " + code + "...");
+                } catch (err) {
+                    showToast("Сервер не отвечает");
+                }
+            });
+
+            syncUI();
+        });
     </script>
 </body>
 </html>
