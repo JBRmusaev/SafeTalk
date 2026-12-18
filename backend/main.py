@@ -1,9 +1,12 @@
+from pathlib import Path
+from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from backend.security import create_access_token
 import database.db_service as db_service
 import backend.security as security
+from backend.rooms.routes import router as rooms_router
 
 
 app = FastAPI(title="SafeTalk API")
@@ -16,6 +19,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Подключаем маршруты комнат и WebSocket (/rooms и /ws/{room_id})
+app.include_router(rooms_router)
+# путь к папке проекта
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+
+@app.get("/")
+async def home():
+    return FileResponse(FRONTEND_DIR / "start-page.html")
+
+
+@app.get("/session")
+async def session():
+    return FileResponse(FRONTEND_DIR / "rooms.html")
 
 
 class AuthValidator(BaseModel):
