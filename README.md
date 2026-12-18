@@ -11,4 +11,3 @@ SafeTalk/
 │   └── call.js             # Камера, микрофон и видеосвязь
 ├── requirements.txt
 ├── README.md
-└── .gitignore
