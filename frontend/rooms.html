@@ -1318,7 +1318,15 @@
                 }
             }
 
+            function preferRelayOnRetry(pc) {
+                const config = pc.getConfiguration();
+                if (config.iceServers.some(server => server.username)) {
+                    pc.setConfiguration({ ...config, iceTransportPolicy: "relay" });
+                }
+            }
+
             async function sendOffer(pc, retry = false) {
+                if (retry) preferRelayOnRetry(pc);
                 const offer = await pc.createOffer({ iceRestart: retry });
                 if (pc === peerConnection) await publishDescription(pc, offer, retry);
             }
@@ -1591,7 +1599,10 @@
                     }
                     setStatus("waiting", data.retry ? "Переподключение видео…" : "Подключаем видео и звук…");
                     const pc = data.retry && peerConnection ? peerConnection : createPeerConnection();
-                    if (data.retry) scheduleMediaCheck(pc, 20000);
+                    if (data.retry) {
+                        preferRelayOnRetry(pc);
+                        scheduleMediaCheck(pc, 20000);
+                    }
                     await pc.setRemoteDescription(data.sdp);
                     await flushPendingCandidates();
 

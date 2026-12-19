@@ -1,7 +1,10 @@
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Request
+import asyncio
 from uuid import uuid4
 
-from backend.rooms.turn import turn_ice_server
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Request
+
+from backend.rooms.turn import cloudflare_turn_configured, turn_ice_servers
+from backend.security import valid_access_token
 
 router = APIRouter()
 
@@ -10,6 +13,15 @@ rooms: dict[str, list[WebSocket]] = {}
 
 @router.post("/rooms")
 async def create_room(request: Request):
+    if cloudflare_turn_configured():
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not valid_access_token(token):
+            raise HTTPException(
+                status_code=401,
+                detail="Войдите в аккаунт, чтобы создать комнату",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
     room_id = uuid4().hex
 
     rooms[room_id] = []
@@ -57,11 +69,12 @@ async def connect_room(websocket: WebSocket, room_id: str):
     try:
         if len(participants) == 2:
             first, second = participants
-            for participant in (first, second):
-                ice_server = turn_ice_server()
-                if ice_server:
-                    await participant.send_json({"type": "ice-config", "iceServers": [ice_server]})
-            await first.send_json({"type": "ready"})
+            first_servers, second_servers = await asyncio.gather(turn_ice_servers(), turn_ice_servers())
+            if first in participants and second in participants:
+                for participant, ice_servers in ((first, first_servers), (second, second_servers)):
+                    if ice_servers:
+                        await participant.send_json({"type": "ice-config", "iceServers": ice_servers})
+                await first.send_json({"type": "ready"})
 
         while True:
             data = await websocket.receive_json()
