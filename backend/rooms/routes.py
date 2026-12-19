@@ -1,6 +1,8 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Request
 from uuid import uuid4
 
+from backend.rooms.turn import turn_ice_server
+
 router = APIRouter()
 
 rooms: dict[str, list[WebSocket]] = {}
@@ -54,12 +56,18 @@ async def connect_room(websocket: WebSocket, room_id: str):
 
     try:
         if len(participants) == 2:
-            await participants[0].send_json({
-                "type": "ready"
-            })
+            first, second = participants
+            for participant in (first, second):
+                ice_server = turn_ice_server()
+                if ice_server:
+                    await participant.send_json({"type": "ice-config", "iceServers": [ice_server]})
+            await first.send_json({"type": "ready"})
 
         while True:
             data = await websocket.receive_json()
+
+            if not isinstance(data, dict) or data.get("type") in ("ice-config", "ready", "user_left"):
+                continue
 
             if data.get("type") == "chat-message":
                 data.setdefault("author", websocket.query_params.get("name", "Собеседник"))
