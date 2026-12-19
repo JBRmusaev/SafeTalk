@@ -226,7 +226,6 @@
         .btn-copy:hover { background: var(--green-hover); }
         .btn-copy:active { transform: scale(0.97); }
 
-        /* === ОСНОВНАЯ ОБЛАСТЬ: flex, чат сжимает видео === */
         main {
             flex: 1;
             width: 100%;
@@ -429,7 +428,6 @@
             justify-content: center;
         }
 
-        /* === ЧАТ: колонка, сжимающая видео (без overlay) === */
         .chat-panel {
             width: 0;
             flex-shrink: 0;
@@ -453,7 +451,6 @@
             border-color: var(--border);
         }
 
-        /* внутренний контейнер фиксированной ширины, чтобы контент не сжимался при анимации */
         .chat-inner {
             width: var(--chat-width);
             height: 100%;
@@ -581,18 +578,6 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .msg-system {
-            align-self: center;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px dashed var(--border);
-            color: var(--text-muted);
-            font-size: 11.5px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            text-align: center;
-            max-width: 90%;
-        }
-
         .chat-input-area {
             display: flex;
             gap: 8px;
@@ -656,7 +641,6 @@
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
         }
 
-        /* === НИЖНИЙ ДОК === */
         footer {
             width: 100%;
             padding: 12px 24px 20px;
@@ -758,12 +742,10 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        /* === АДАПТИВ === */
         @media (max-width: 1024px) {
             :root { --chat-width: 320px; }
         }
 
-        /* На узких экранах чат открывается поверх видео между шапкой и кнопками. */
         @media (max-width: 860px) {
             body {
                 position: fixed;
@@ -907,7 +889,6 @@
 
     <main>
         <div class="video-stage">
-            <!-- Ваше видео / экран -->
             <div class="video-tile" id="localTile">
                 <video id="localVideo" class="mirrored" autoplay playsinline muted></video>
 
@@ -943,7 +924,6 @@
                 </div>
             </div>
 
-            <!-- Видео собеседника -->
             <div class="video-tile" id="remoteTile">
                 <video id="remoteVideo" autoplay playsinline></video>
 
@@ -974,7 +954,6 @@
             </div>
         </div>
 
-        <!-- ЧАТ: колонка справа, сжимает видео -->
         <aside class="chat-panel" id="chatPanel" inert>
             <div class="chat-inner">
                 <div class="chat-header">
@@ -1011,44 +990,31 @@
 
     <footer>
         <div class="controls-dock">
-            <button type="button" class="ctrl-btn" id="toggleMicBtn" title="Включить / выключить микрофон">
-                <svg id="micOnIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <button type="button" class="ctrl-btn" id="toggleMicBtn" title="Микрофон">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                     <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                     <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
                     <line x1="12" y1="19" x2="12" y2="23"></line>
                     <line x1="8" y1="23" x2="16" y2="23"></line>
                 </svg>
-                <svg id="micOffIcon" class="hidden" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
-                    <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
-                    <line x1="12" y1="19" x2="12" y2="23"></line>
-                    <line x1="8" y1="23" x2="16" y2="23"></line>
-                </svg>
             </button>
 
-            <button type="button" class="ctrl-btn" id="toggleCamBtn" title="Включить / выключить камеру">
-                <svg id="camOnIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <button type="button" class="ctrl-btn" id="toggleCamBtn" title="Камера">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                     <polygon points="23 7 16 12 23 17 23 7"></polygon>
                     <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                 </svg>
-                <svg id="camOffIcon" class="hidden" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                    <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path>
-                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                </svg>
             </button>
 
-            <button type="button" class="ctrl-btn" id="shareScreenBtn" title="Поделиться экраном">
+            <button type="button" class="ctrl-btn" id="shareScreenBtn" title="Демонстрация экрана">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                     <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
                     <line x1="8" y1="21" x2="16" y2="21"></line>
                     <line x1="12" y1="17" x2="12" y2="21"></line>
-                    <polyline points="9 10 12 7 15 10"></polyline>
-                    <line x1="12" y1="7" x2="12" y2="14"></line>
                 </svg>
             </button>
 
-            <button type="button" class="ctrl-btn" id="toggleChatBtn" title="Чат" aria-controls="chatPanel" aria-expanded="false">
+            <button type="button" class="ctrl-btn" id="chatToggleBtn" title="Чат">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
@@ -1057,643 +1023,410 @@
 
             <div class="divider"></div>
 
-            <button type="button" class="btn-leave" id="leaveBtn">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                    <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
-                    <line x1="23" y1="1" x2="1" y2="23"></line>
-                </svg>
-                Выйти
-            </button>
+            <button type="button" class="btn-leave" id="leaveBtn">Выйти</button>
         </div>
     </footer>
 
     <div class="toast" id="toast"></div>
 
     <script>
-        document.addEventListener("DOMContentLoaded", async function () {
+        document.addEventListener("DOMContentLoaded", async () => {
             const params = new URLSearchParams(window.location.search);
             const roomId = params.get("room");
-
             if (!roomId) {
                 window.location.href = "/";
                 return;
             }
 
-            const currentUser = localStorage.getItem("safetalk_user") || "Гость";
-            document.getElementById("localNameTag").textContent = currentUser + " (Вы)";
-            document.getElementById("localAvatar").textContent = currentUser[0].toUpperCase();
-            document.getElementById("roomIdDisplay").textContent = "ID: " + roomId.slice(0, 8) + "...";
+            const username = localStorage.getItem("safetalk_user") || "Гость";
+            document.getElementById("roomIdDisplay").textContent = roomId.slice(0, 8) + "...";
+            document.getElementById("localNameTag").textContent = username + " (Вы)";
+            document.getElementById("localAvatar").textContent = username[0].toUpperCase();
 
             const localVideo = document.getElementById("localVideo");
             const remoteVideo = document.getElementById("remoteVideo");
             const statusDot = document.getElementById("statusDot");
             const statusText = document.getElementById("statusText");
-            const chatPanel = document.getElementById("chatPanel");
-            const chatMessages = document.getElementById("chatMessages");
-            const chatEmpty = document.getElementById("chatEmpty");
-            const chatInput = document.getElementById("chatInput");
-            const chatBadge = document.getElementById("chatBadge");
-            const toggleChatBtn = document.getElementById("toggleChatBtn");
-            const mobileLayout = window.matchMedia("(max-width: 860px)");
-            const visualViewport = window.visualViewport;
-
-            function syncRoomViewport() {
-                if (!mobileLayout.matches || Math.abs(visualViewport.scale - 1) > 0.01) return;
-
-                const body = document.body;
-                body.style.setProperty("--room-viewport-height", visualViewport.height + "px");
-                body.style.setProperty("--room-viewport-top", visualViewport.offsetTop + "px");
-                body.classList.toggle("room-viewport-short", visualViewport.height < 320);
-            }
-
-            // При открытии клавиатуры видимая высота может меняться без изменения CSS viewport.
-            if (visualViewport) {
-                visualViewport.addEventListener("resize", syncRoomViewport);
-                visualViewport.addEventListener("scroll", syncRoomViewport);
-                mobileLayout.addEventListener("change", syncRoomViewport);
-                syncRoomViewport();
-            }
+            const callTimerEl = document.getElementById("callTimer");
 
             let localStream = null;
             let screenStream = null;
-            let peerConnection = null;
-            let socket = null;
-            let isMicEnabled = true;
-            let isCamEnabled = true;
-            let isScreenSharing = false;
+            let pc = null;
+            let ws = null;
             let pendingCandidates = [];
+            let micEnabled = true;
+            let camEnabled = true;
+            let isSharingScreen = false;
             let unreadCount = 0;
-            let isChatOpen = false;
-
-
-
-
+            let timerInterval = null;
+            let callSeconds = 0;
 
             const rtcConfig = {
                 iceServers: [
-                    { urls: "stun:https://google.com" },
-                    { urls: "stun:stun.yandex.ru:3478" }
+                    { urls: "stun:stun.l.google.com:19302" },
+                    { urls: "stun:stun1.l.google.com:19302" }
                 ]
             };
 
-
-
-
             function showToast(msg) {
-                const el = document.getElementById("toast");
-                el.textContent = msg;
-                el.classList.add("show");
-                setTimeout(function () {
-                    el.classList.remove("show");
-                }, 3000);
+                const toast = document.getElementById("toast");
+                toast.textContent = msg;
+                toast.classList.add("show");
+                setTimeout(() => toast.classList.remove("show"), 3000);
             }
 
             function setStatus(state, text) {
+                statusDot.className = "status-dot " + (state || "");
                 statusText.textContent = text;
-                statusDot.classList.remove("connected", "error");
-                if (state === "connected") statusDot.classList.add("connected");
-                if (state === "error") statusDot.classList.add("error");
             }
 
-            // === Таймер ===
-            let secondsElapsed = 0;
-            setInterval(function () {
-                secondsElapsed++;
-                const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
-                const secs = String(secondsElapsed % 60).padStart(2, "0");
-                document.getElementById("callTimer").textContent = mins + ":" + secs;
-            }, 1000);
+            function startTimer() {
+                if (timerInterval) return;
+                callSeconds = 0;
+                timerInterval = setInterval(() => {
+                    callSeconds++;
+                    const mins = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+                    const secs = String(callSeconds % 60).padStart(2, "0");
+                    callTimerEl.textContent = `${mins}:${secs}`;
+                }, 1000);
+            }
 
-            // === Копирование ссылки ===
-            document.getElementById("copyLinkBtn").addEventListener("click", function () {
-                const inviteUrl = window.location.origin + "/?room=" + encodeURIComponent(roomId);
-                if (navigator.clipboard) {
-                    navigator.clipboard.writeText(inviteUrl).then(function () {
-                        showToast("Ссылка-приглашение скопирована");
-                    }).catch(function () {
-                        showToast("Код комнаты: " + roomId);
-                    });
-                } else {
-                    showToast("Код комнаты: " + roomId);
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
                 }
-            });
+                callTimerEl.textContent = "00:00";
+            }
 
-            // === Проверка комнаты ===
-            try {
-                const checkRes = await fetch("/rooms/" + encodeURIComponent(roomId));
-                if (!checkRes.ok) {
-                    setStatus("error", "Комната не найдена");
-                    showToast("Встреча не найдена или уже завершена");
-                    setTimeout(function () { window.location.href = "/"; }, 1800);
+            async function initLocalMedia() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showToast("Камера недоступна: нужен HTTPS или localhost");
+                    document.getElementById("localPlaceholder").classList.remove("hidden");
                     return;
                 }
-            } catch (err) {
-                setStatus("error", "Нет связи с сервером");
-                return;
-            }
-
-            // === Медиа ===
-            async function initMedia() {
                 try {
                     localStream = await navigator.mediaDevices.getUserMedia({
-                        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-                        audio: { echoCancellation: true, noiseSuppression: true }
+                        video: true,
+                        audio: true
                     });
                     localVideo.srcObject = localStream;
+                    document.getElementById("localPlaceholder").classList.add("hidden");
                 } catch (err) {
                     try {
                         localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                        localVideo.srcObject = localStream;
-                        isCamEnabled = false;
-                        updateCamUI();
-                        showToast("Камера не найдена — включен только микрофон");
+                        camEnabled = false;
+                        document.getElementById("toggleCamBtn").classList.add("off");
+                        document.getElementById("localPlaceholder").classList.remove("hidden");
+                        showToast("Камера не найдена, включён только микрофон");
                     } catch (audioErr) {
-                        localStream = new MediaStream();
-                        isCamEnabled = false;
-                        isMicEnabled = false;
-                        updateCamUI();
-                        updateMicUI();
-                        document.getElementById("localPlaceholderTitle").textContent = "Нет доступа к камере и микрофону";
-                        document.getElementById("localPlaceholderSub").textContent = "Разрешите доступ в настройках браузера, чтобы собеседник вас видел";
+                        camEnabled = false;
+                        micEnabled = false;
+                        document.getElementById("toggleCamBtn").classList.add("off");
+                        document.getElementById("toggleMicBtn").classList.add("off");
+                        document.getElementById("localPlaceholder").classList.remove("hidden");
                         showToast("Нет доступа к камере и микрофону");
                     }
                 }
             }
 
-            function updateCamUI() {
-                const camOn = document.getElementById("camOnIcon");
-                const camOff = document.getElementById("camOffIcon");
-                const placeholder = document.getElementById("localPlaceholder");
-                const btn = document.getElementById("toggleCamBtn");
-
-                if (isCamEnabled && !isScreenSharing) {
-                    camOn.classList.remove("hidden");
-                    camOff.classList.add("hidden");
-                    btn.classList.remove("off");
-                    placeholder.classList.add("hidden");
-                    localVideo.classList.add("mirrored");
-                } else if (isScreenSharing) {
-                    camOn.classList.remove("hidden");
-                    camOff.classList.add("hidden");
-                    btn.classList.remove("off");
-                    placeholder.classList.add("hidden");
-                    localVideo.classList.remove("mirrored");
-                    localVideo.classList.add("screen-mode");
-                } else {
-                    camOn.classList.add("hidden");
-                    camOff.classList.remove("hidden");
-                    btn.classList.add("off");
-                    placeholder.classList.remove("hidden");
-                }
-            }
-
-            function updateMicUI() {
-                const micOn = document.getElementById("micOnIcon");
-                const micOff = document.getElementById("micOffIcon");
-                const badge = document.getElementById("localMutedBadge");
-                const btn = document.getElementById("toggleMicBtn");
-
-                if (isMicEnabled) {
-                    micOn.classList.remove("hidden");
-                    micOff.classList.add("hidden");
-                    btn.classList.remove("off");
-                    badge.classList.add("hidden");
-                } else {
-                    micOn.classList.add("hidden");
-                    micOff.classList.remove("hidden");
-                    btn.classList.add("off");
-                    badge.classList.remove("hidden");
-                }
-            }
-
-            function sendSignal(payload) {
-                if (socket && socket.readyState === WebSocket.OPEN) {
-                    socket.send(JSON.stringify(payload));
-                }
-            }
-
             function createPeerConnection() {
-                if (peerConnection) {
-                    peerConnection.close();
-                }
-
-                peerConnection = new RTCPeerConnection(rtcConfig);
+                if (pc) pc.close();
+                pc = new RTCPeerConnection(rtcConfig);
                 pendingCandidates = [];
 
                 if (localStream) {
-                    localStream.getTracks().forEach(function (track) {
-                        peerConnection.addTrack(track, localStream);
+                    localStream.getTracks().forEach(track => {
+                        pc.addTrack(track, localStream);
                     });
                 }
 
-                if (isScreenSharing && screenStream) {
+                if (isSharingScreen && screenStream) {
                     const screenTrack = screenStream.getVideoTracks()[0];
-                    const sender = peerConnection.getSenders().find(function (s) {
-                        return s.track && s.track.kind === "video";
-                    });
+                    const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
                     if (sender && screenTrack) {
                         sender.replaceTrack(screenTrack);
                     }
                 }
 
-                peerConnection.ontrack = function (event) {
+                pc.ontrack = (event) => {
                     if (event.streams && event.streams[0]) {
                         remoteVideo.srcObject = event.streams[0];
+                        remoteVideo.play().catch(() => {});
                         document.getElementById("remotePlaceholder").classList.add("hidden");
                         document.getElementById("remoteTile").classList.add("active-peer");
-                        setStatus("connected", "Встреча идет");
+                        setStatus("connected", "На связи");
+                        startTimer();
                     }
                 };
 
-                peerConnection.onicecandidate = function (event) {
-                    if (event.candidate) {
-                        sendSignal({
+                pc.onicecandidate = (event) => {
+                    if (event.candidate && ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({
                             type: "ice-candidate",
                             candidate: event.candidate
-                        });
+                        }));
                     }
                 };
 
-                peerConnection.onconnectionstatechange = function () {
-                    const state = peerConnection.connectionState;
-                    if (state === "connected") {
-                        setStatus("connected", "Встреча идет");
-                    } else if (state === "disconnected" || state === "failed") {
-                        setStatus("waiting", "Переподключение...");
+                pc.onconnectionstatechange = () => {
+                    if (pc.connectionState === "connected") {
+                        setStatus("connected", "На связи");
+                        startTimer();
+                    } else if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
+                        setStatus("error", "Проблема со связью");
                     }
                 };
-
-                return peerConnection;
             }
 
             async function flushPendingCandidates() {
-                while (pendingCandidates.length > 0 && peerConnection && peerConnection.remoteDescription) {
+                while (pendingCandidates.length > 0 && pc && pc.remoteDescription) {
                     const candidate = pendingCandidates.shift();
-                    try {
-                        await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
-                    } catch (e) {
-                        console.warn("addIceCandidate failed:", e);
-                    }
+                    await pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
                 }
             }
 
-            function resetRemotePeer(reasonText) {
-                if (peerConnection) {
-                    peerConnection.close();
-                    peerConnection = null;
-                }
-                remoteVideo.srcObject = null;
-                document.getElementById("remoteTile").classList.remove("active-peer");
-                document.getElementById("remoteMutedBadge").classList.add("hidden");
-                document.getElementById("remotePlaceholderTitle").textContent = reasonText || "Ожидание собеседника...";
-                document.getElementById("remotePlaceholderSub").textContent = "Отправьте ссылку-приглашение, чтобы второй участник подключился";
-                document.getElementById("remotePlaceholder").classList.remove("hidden");
-                setStatus("waiting", "Ожидание участника");
-            }
+            await initLocalMedia();
 
-            // === ЧАТ ===
-            function formatTime(ts) {
-                const d = new Date(ts);
-                return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-            }
-
-            function hideChatEmpty() {
-                if (chatEmpty && chatEmpty.parentNode) {
-                    chatEmpty.remove();
-                }
-            }
-
-            function scrollChatToBottom() {
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-
-            function addSystemMessage(text) {
-                hideChatEmpty();
-                const el = document.createElement("div");
-                el.className = "msg-system";
-                el.textContent = text;
-                chatMessages.appendChild(el);
-                scrollChatToBottom();
-            }
-
-            function addChatMessage(author, text, ts, isOwn) {
-                hideChatEmpty();
-                const el = document.createElement("div");
-                el.className = "msg " + (isOwn ? "own" : "peer");
-
-                const authorEl = document.createElement("span");
-                authorEl.className = "msg-author";
-                authorEl.textContent = isOwn ? "Вы" : author;
-
-                const textEl = document.createElement("span");
-                textEl.textContent = text;
-
-                const timeEl = document.createElement("span");
-                timeEl.className = "msg-time";
-                timeEl.textContent = formatTime(ts);
-
-                el.appendChild(authorEl);
-                el.appendChild(textEl);
-                el.appendChild(timeEl);
-                chatMessages.appendChild(el);
-                scrollChatToBottom();
-            }
-
-            function updateChatBadge() {
-                if (unreadCount > 0 && !isChatOpen) {
-                    chatBadge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
-                    chatBadge.classList.remove("hidden");
-                } else {
-                    chatBadge.classList.add("hidden");
-                }
-            }
-
-            function openChat() {
-                isChatOpen = true;
-                chatPanel.classList.add("open");
-                chatPanel.inert = false;
-                toggleChatBtn.setAttribute("aria-expanded", "true");
-                toggleChatBtn.classList.add("active-feature");
-                unreadCount = 0;
-                updateChatBadge();
-                scrollChatToBottom();
-                if (!mobileLayout.matches) chatInput.focus({ preventScroll: true });
-            }
-
-            function closeChat() {
-                isChatOpen = false;
-                if (chatPanel.contains(document.activeElement)) {
-                    toggleChatBtn.focus({ preventScroll: true });
-                }
-                chatPanel.inert = true;
-                chatPanel.classList.remove("open");
-                toggleChatBtn.setAttribute("aria-expanded", "false");
-                toggleChatBtn.classList.remove("active-feature");
-            }
-
-            document.getElementById("chatForm").addEventListener("submit", function (e) {
-                e.preventDefault();
-                const text = chatInput.value.trim();
-                if (!text) return;
-                if (!socket || socket.readyState !== WebSocket.OPEN) {
-                    showToast("Нет соединения с сервером");
-                    return;
-                }
-                const ts = Date.now();
-                sendSignal({
-                    type: "chat-message",
-                    text: text,
-                    ts: ts
-                });
-                addChatMessage(currentUser, text, ts, true);
-                chatInput.value = "";
-            });
-
-            document.getElementById("chatCloseBtn").addEventListener("click", closeChat);
-
-            toggleChatBtn.addEventListener("click", function () {
-                if (isChatOpen) {
-                    closeChat();
-                } else {
-                    openChat();
-                }
-            });
-
-            document.addEventListener("keydown", function (e) {
-                if (e.key === "Escape" && isChatOpen) {
-                    closeChat();
-                }
-            });
-
-            // === Инициализация медиа ===
-            await initMedia();
-            updateCamUI();
-            updateMicUI();
-
-            // === WebSocket ===
             const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-            const wsUrl = wsProtocol + "//" + window.location.host + "/ws/" + encodeURIComponent(roomId)
-                + "?name=" + encodeURIComponent(currentUser);
-            socket = new WebSocket(wsUrl);
+            ws = new WebSocket(`${wsProtocol}//${window.location.host}/ws/${encodeURIComponent(roomId)}?name=${encodeURIComponent(username)}`);
 
-            socket.onopen = function () {
-                setStatus("waiting", "Ожидание участника");
-            };
-
-            socket.onclose = function () {
-                setStatus("error", "Соединение потеряно");
-            };
-
-            socket.onerror = function () {
-                setStatus("error", "Ошибка соединения");
-            };
-
-            socket.onmessage = async function (event) {
-                let data;
-                try {
-                    data = JSON.parse(event.data);
-                } catch (e) {
-                    return;
-                }
+            ws.onmessage = async (event) => {
+                const data = JSON.parse(event.data);
 
                 if (data.type === "ready") {
-                    showToast("Собеседник подключился!");
-                    addSystemMessage("Собеседник присоединился к встрече");
-                    const pc = createPeerConnection();
+                    ws.send(JSON.stringify({ type: "peer-info", name: username, micMuted: !micEnabled }));
+                    createPeerConnection();
                     const offer = await pc.createOffer();
                     await pc.setLocalDescription(offer);
-                    sendSignal({
-                        type: "offer",
-                        sdp: pc.localDescription,
-                        name: currentUser
-                    });
+                    ws.send(JSON.stringify({ type: "offer", sdp: pc.localDescription }));
                 }
-
                 else if (data.type === "offer") {
-                    if (data.name) {
-                        document.getElementById("remoteNameTag").textContent = data.name;
-                    }
-                    addSystemMessage("Собеседник присоединился к встрече");
-                    const pc = createPeerConnection();
+                    ws.send(JSON.stringify({ type: "peer-info", name: username, micMuted: !micEnabled }));
+                    createPeerConnection();
                     await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
                     await flushPendingCandidates();
-
                     const answer = await pc.createAnswer();
                     await pc.setLocalDescription(answer);
-                    sendSignal({
-                        type: "answer",
-                        sdp: pc.localDescription,
-                        name: currentUser
-                    });
-                    sendSignal({ type: "media-state", mic: isMicEnabled });
+                    ws.send(JSON.stringify({ type: "answer", sdp: pc.localDescription }));
                 }
-
                 else if (data.type === "answer") {
-                    if (data.name) {
-                        document.getElementById("remoteNameTag").textContent = data.name;
-                    }
-                    if (peerConnection) {
-                        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp));
+                    if (pc) {
+                        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
                         await flushPendingCandidates();
-                        sendSignal({ type: "media-state", mic: isMicEnabled });
                     }
                 }
-
-                else if (data.type === "ice-candidate" && data.candidate) {
-                    if (peerConnection && peerConnection.remoteDescription) {
-                        try {
-                            await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-                        } catch (e) {
-                            console.warn("addIceCandidate failed:", e);
-                        }
+                else if (data.type === "ice-candidate") {
+                    if (pc && pc.remoteDescription) {
+                        await pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
                     } else {
                         pendingCandidates.push(data.candidate);
                     }
                 }
-
-                else if (data.type === "media-state") {
-                    const badge = document.getElementById("remoteMutedBadge");
-                    if (data.mic === false) {
-                        badge.classList.remove("hidden");
-                    } else {
-                        badge.classList.add("hidden");
+                else if (data.type === "peer-info") {
+                    if (data.name) {
+                        document.getElementById("remoteNameTag").textContent = data.name;
+                    }
+                    if (typeof data.micMuted === "boolean") {
+                        document.getElementById("remoteMutedBadge").classList.toggle("hidden", !data.micMuted);
                     }
                 }
-
+                else if (data.type === "mic-state") {
+                    document.getElementById("remoteMutedBadge").classList.toggle("hidden", !data.muted);
+                }
                 else if (data.type === "user_left") {
-                    resetRemotePeer("Собеседник вышел");
-                    addSystemMessage("Собеседник покинул встречу");
-                    showToast("Собеседник вышел из встречи");
-                }
-
-                else if (data.type === "chat-message") {
-                    const author = data.author || "Собеседник";
-                    const text = data.text || "";
-                    const ts = data.ts || Date.now();
-                    addChatMessage(author, text, ts, false);
-                    if (!isChatOpen) {
-                        unreadCount++;
-                        updateChatBadge();
+                    if (pc) {
+                        pc.close();
+                        pc = null;
                     }
+                    remoteVideo.srcObject = null;
+                    document.getElementById("remotePlaceholder").classList.remove("hidden");
+                    document.getElementById("remoteTile").classList.remove("active-peer");
+                    document.getElementById("remoteMutedBadge").classList.add("hidden");
+                    document.getElementById("remoteNameTag").textContent = "Собеседник";
+                    stopTimer();
+                    setStatus("", "Собеседник вышел");
+                    showToast("Собеседник покинул встречу");
+                }
+                else if (data.type === "chat-message") {
+                    appendMessage(data.author || "Собеседник", data.text, false);
                 }
             };
 
-            // === Кнопки управления ===
-            document.getElementById("toggleMicBtn").addEventListener("click", function () {
-                if (!localStream) return;
-                const audioTrack = localStream.getAudioTracks()[0];
-                if (!audioTrack) {
-                    showToast("Микрофон недоступен");
-                    return;
+            ws.onopen = () => {
+                setStatus("", "Ожидание собеседника...");
+                ws.send(JSON.stringify({ type: "peer-info", name: username, micMuted: !micEnabled }));
+                ws.send(JSON.stringify({ type: "client-ready" }));
+            };
+
+            ws.onclose = (e) => {
+                stopTimer();
+                if (e.code === 1008) {
+                    showToast("Комната не найдена или уже заполнена");
+                    setTimeout(() => window.location.href = "/", 1500);
+                } else {
+                    setStatus("error", "Соединение закрыто");
                 }
-                isMicEnabled = !isMicEnabled;
-                audioTrack.enabled = isMicEnabled;
-                updateMicUI();
-                sendSignal({ type: "media-state", mic: isMicEnabled });
+            };
+
+            document.getElementById("toggleMicBtn").addEventListener("click", () => {
+                if (!localStream) return;
+                micEnabled = !micEnabled;
+                localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+                document.getElementById("toggleMicBtn").classList.toggle("off", !micEnabled);
+                document.getElementById("localMutedBadge").classList.toggle("hidden", micEnabled);
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: "mic-state", muted: !micEnabled }));
+                }
             });
 
-            document.getElementById("toggleCamBtn").addEventListener("click", function () {
-                if (isScreenSharing) {
-                    showToast("Остановите демонстрацию экрана, чтобы управлять камерой");
-                    return;
-                }
-                if (!localStream) return;
-                const videoTrack = localStream.getVideoTracks()[0];
-                if (!videoTrack) {
-                    showToast("Камера недоступна");
-                    return;
-                }
-                isCamEnabled = !isCamEnabled;
-                videoTrack.enabled = isCamEnabled;
-                updateCamUI();
+            document.getElementById("toggleCamBtn").addEventListener("click", () => {
+                if (!localStream || isSharingScreen) return;
+                camEnabled = !camEnabled;
+                localStream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+                document.getElementById("toggleCamBtn").classList.toggle("off", !camEnabled);
+                document.getElementById("localPlaceholder").classList.toggle("hidden", camEnabled);
             });
 
             async function stopScreenShare() {
-                if (!isScreenSharing || !screenStream) return;
-                screenStream.getTracks().forEach(function (t) { t.stop(); });
-                screenStream = null;
-                isScreenSharing = false;
-
-                const camTrack = localStream ? localStream.getVideoTracks()[0] : null;
-                if (peerConnection && camTrack) {
-                    const sender = peerConnection.getSenders().find(function (s) {
-                        return s.track && s.track.kind === "video";
-                    });
-                    if (sender) {
-                        try { await sender.replaceTrack(camTrack); } catch (e) {}
-                    }
+                if (!isSharingScreen) return;
+                isSharingScreen = false;
+                if (screenStream) {
+                    screenStream.getTracks().forEach(t => t.stop());
+                    screenStream = null;
                 }
-
-                localVideo.srcObject = localStream;
-                localVideo.classList.remove("screen-mode");
-                if (isCamEnabled) localVideo.classList.add("mirrored");
+                document.getElementById("shareScreenBtn").classList.remove("active-feature");
                 document.getElementById("screenTopBar").classList.add("hidden");
                 document.getElementById("localTile").classList.remove("sharing-screen");
-                document.getElementById("shareScreenBtn").classList.remove("active-feature");
-                updateCamUI();
+                localVideo.classList.remove("screen-mode");
+                localVideo.classList.add("mirrored");
+
+                if (localStream) {
+                    localVideo.srcObject = localStream;
+                    const camTrack = localStream.getVideoTracks()[0];
+                    if (pc && camTrack) {
+                        const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
+                        if (sender) await sender.replaceTrack(camTrack);
+                    }
+                    document.getElementById("localPlaceholder").classList.toggle("hidden", camEnabled);
+                } else {
+                    localVideo.srcObject = null;
+                    document.getElementById("localPlaceholder").classList.remove("hidden");
+                }
             }
 
-            document.getElementById("shareScreenBtn").addEventListener("click", async function () {
-                if (isScreenSharing) {
+            document.getElementById("shareScreenBtn").addEventListener("click", async () => {
+                if (isSharingScreen) {
                     await stopScreenShare();
                     return;
                 }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                    showToast("Демонстрация экрана не поддерживается в этом браузере");
+                    return;
+                }
                 try {
-                    screenStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: { cursor: "always" },
-                        audio: false
-                    });
-
+                    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
                     const screenTrack = screenStream.getVideoTracks()[0];
-                    isScreenSharing = true;
-
-                    if (peerConnection) {
-                        const sender = peerConnection.getSenders().find(function (s) {
-                            return s.track && s.track.kind === "video";
-                        });
-                        if (sender) {
-                            await sender.replaceTrack(screenTrack);
-                        }
-                    }
+                    isSharingScreen = true;
 
                     localVideo.srcObject = screenStream;
                     localVideo.classList.remove("mirrored");
                     localVideo.classList.add("screen-mode");
+                    document.getElementById("localPlaceholder").classList.add("hidden");
                     document.getElementById("screenTopBar").classList.remove("hidden");
                     document.getElementById("localTile").classList.add("sharing-screen");
                     document.getElementById("shareScreenBtn").classList.add("active-feature");
 
-                    screenTrack.onended = function () {
+                    if (pc) {
+                        const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
+                        if (sender) {
+                            await sender.replaceTrack(screenTrack);
+                        } else {
+                            pc.addTrack(screenTrack, screenStream);
+                        }
+                    }
+
+                    screenTrack.onended = () => {
                         stopScreenShare();
                     };
                 } catch (err) {
-                    if (err.name !== "NotAllowedError") {
-                        showToast("Не удалось начать демонстрацию экрана");
-                    }
+                    showToast("Демонстрация экрана отменена");
                 }
             });
 
             document.getElementById("inlineStopShareBtn").addEventListener("click", stopScreenShare);
 
-            document.getElementById("leaveBtn").addEventListener("click", function () {
-                if (localStream) {
-                    localStream.getTracks().forEach(function (t) { t.stop(); });
+            document.getElementById("copyLinkBtn").addEventListener("click", () => {
+                const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(roomId)}`;
+                navigator.clipboard.writeText(inviteUrl).then(() => showToast("Ссылка скопирована"));
+            });
+
+            const chatPanel = document.getElementById("chatPanel");
+            const chatBadge = document.getElementById("chatBadge");
+
+            function toggleChat(open) {
+                const isOpen = open !== undefined ? open : !chatPanel.classList.contains("open");
+                chatPanel.classList.toggle("open", isOpen);
+                chatPanel.inert = !isOpen;
+                if (isOpen) {
+                    unreadCount = 0;
+                    chatBadge.classList.add("hidden");
                 }
-                if (screenStream) {
-                    screenStream.getTracks().forEach(function (t) { t.stop(); });
+            }
+
+            document.getElementById("chatToggleBtn").addEventListener("click", () => toggleChat());
+            document.getElementById("chatCloseBtn").addEventListener("click", () => toggleChat(false));
+
+            function appendMessage(author, text, isOwn) {
+                const empty = document.getElementById("chatEmpty");
+                if (empty) empty.remove();
+
+                const box = document.getElementById("chatMessages");
+                const msg = document.createElement("div");
+                msg.className = "msg " + (isOwn ? "own" : "peer");
+
+                const authorEl = document.createElement("span");
+                authorEl.className = "msg-author";
+                authorEl.textContent = author;
+
+                const textEl = document.createElement("div");
+                textEl.textContent = text;
+
+                const timeEl = document.createElement("span");
+                timeEl.className = "msg-time";
+                const now = new Date();
+                timeEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+                msg.appendChild(authorEl);
+                msg.appendChild(textEl);
+                msg.appendChild(timeEl);
+                box.appendChild(msg);
+                box.scrollTop = box.scrollHeight;
+
+                if (!isOwn && !chatPanel.classList.contains("open")) {
+                    unreadCount++;
+                    chatBadge.textContent = unreadCount;
+                    chatBadge.classList.remove("hidden");
                 }
-                if (peerConnection) peerConnection.close();
-                if (socket) socket.close();
+            }
+
+            document.getElementById("chatForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const input = document.getElementById("chatInput");
+                const text = input.value.trim();
+                if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+                ws.send(JSON.stringify({ type: "chat-message", author: username, text }));
+                appendMessage("Вы", text, true);
+                input.value = "";
+            });
+
+            document.getElementById("leaveBtn").addEventListener("click", () => {
+                if (ws) ws.close();
+                if (localStream) localStream.getTracks().forEach(t => t.stop());
+                if (screenStream) screenStream.getTracks().forEach(t => t.stop());
                 window.location.href = "/";
             });
-
-            window.addEventListener("beforeunload", function () {
-                if (localStream) localStream.getTracks().forEach(function (t) { t.stop(); });
-                if (screenStream) screenStream.getTracks().forEach(function (t) { t.stop(); });
-                if (socket) socket.close();
-            });
-
-            updateChatBadge();
         });
     </script>
 </body>
