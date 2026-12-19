@@ -29,10 +29,10 @@ uvicorn backend.main:app --reload
 выполните `python -m database.init`.
 
 
-## 🚀 Установка и запуск на Ubuntu Linux
+## 🚀 Установка и запуск на Ubuntu/Deabian Linux
 
 1) Переходим в директорию, где хотим создать проект (cd директория).
-2) В этой же директории копируем репозиторий к себе (git clone "https://github.com/SML4545/AiChess")
+2) В этой же директории копируем репозиторий к себе (git clone "https://github.com/SML4545/SafeTalk")
 3) Скачиваем пакет для установки виртуального окружения, если ещё не установлен
    (sudo apt update && sudo apt install -y python3-venv)
 4) Устанавливаем виртуальное окружение в папке с проектом (python3 -m venv .venv)
