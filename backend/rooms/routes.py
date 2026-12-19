@@ -61,6 +61,10 @@ async def connect_room(websocket: WebSocket, room_id: str):
         while True:
             data = await websocket.receive_json()
 
+            if data.get("type") == "chat-message":
+                data.setdefault("author", websocket.query_params.get("name", "Собеседник"))
+
+
             for participant in participants.copy():
                 if participant != websocket:
                     await participant.send_json(data)

@@ -730,7 +730,7 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            const API_URL = "http://127.0.0.1:8000";
+            const API_URL = "";
             let mode = "login";
 
             function showToast(msg) {
@@ -740,6 +740,22 @@
                 setTimeout(function () {
                     el.classList.remove("show");
                 }, 3000);
+            }
+
+            function extractRoomId(input) {
+                const trimmed = input.trim();
+                if (!trimmed) return "";
+                try {
+                    const url = new URL(trimmed);
+                    const roomParam = url.searchParams.get("room");
+                    if (roomParam) return roomParam;
+                    return url.pathname.replace(/\/$/, "").split("/").pop();
+                } catch (e) {
+                    if (trimmed.includes("room=")) {
+                        return trimmed.split("room=")[1].split("&")[0];
+                    }
+                    return trimmed.replace(/\/$/, "").split("/").pop();
+                }
             }
 
             function syncUI() {
@@ -855,7 +871,14 @@
                         return;
                     }
 
-                    showToast("Комната создана! Код: " + data.room_code);
+                    if (navigator.clipboard && data.invite_link) {
+                        navigator.clipboard.writeText(data.invite_link).catch(function () {});
+                    }
+
+                    showToast("Комната создана! Ссылка скопирована");
+                    setTimeout(function () {
+                        window.location.href = "/session?room=" + encodeURIComponent(data.room_id);
+                    }, 600);
                 } catch (err) {
                     showToast("Сервер не отвечает");
                 }
@@ -863,8 +886,7 @@
 
             document.getElementById("joinForm").addEventListener("submit", async function (e) {
                 e.preventDefault();
-                const raw = document.getElementById("roomCode").value.trim();
-                const code = raw.replace(/\/$/, "").split("/").pop();
+                const code = extractRoomId(document.getElementById("roomCode").value);
                 if (!code) return;
 
                 try {
@@ -876,11 +898,20 @@
                         return;
                     }
 
-                    showToast("Подключаемся к комнате " + code + "...");
+                    showToast("Подключаемся к комнате...");
+                    setTimeout(function () {
+                        window.location.href = "/session?room=" + encodeURIComponent(code);
+                    }, 400);
                 } catch (err) {
                     showToast("Сервер не отвечает");
                 }
             });
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomFromUrl = urlParams.get("room");
+            if (roomFromUrl) {
+                document.getElementById("roomCode").value = roomFromUrl;
+            }
 
             syncUI();
         });
