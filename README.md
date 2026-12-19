@@ -41,7 +41,8 @@ uvicorn backend.main:app --reload
 7) Создаём в папке с проектом файл .env и заполняем его. (Шаблон заполнения ниже)
 8) (По желанию) Создаём в проекте папку .vscode и создаём в этой папке файл settings.json и заполняем его (Шаблон ниже)
 
-## Шаблон .env
+# Шаблон .env
+```bash
 # Для БД
 DB_HOST=...
 DB_PORT=...
@@ -51,3 +52,4 @@ DB_PASSWORD=...
 
 # Для python
 SECRET_KEY = aaa9879776a9aaafdsfsadfe
+```
