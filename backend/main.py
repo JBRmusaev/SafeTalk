@@ -37,6 +37,13 @@ async def session():
     return FileResponse(FRONTEND_DIR / "rooms.html")
 
 
+@app.get("/assets/{filename}", include_in_schema=False)
+async def media_script(filename: str):
+    if filename not in {"media-relay.js", "relay-audio.js"}:
+        raise HTTPException(status_code=404)
+    return FileResponse(FRONTEND_DIR / filename, media_type="text/javascript")
+
+
 class AuthValidator(BaseModel):
     username: str = Field(min_length=3, max_length=16)
     password: str = Field(min_length=6, max_length=24)

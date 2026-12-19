@@ -1,9 +1,12 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Request
+import json
+from time import monotonic
 from uuid import uuid4
 
 router = APIRouter()
 
 rooms: dict[str, list[WebSocket]] = {}
+relay_rooms: set[str] = set()
 
 
 @router.post("/rooms")
@@ -58,10 +61,55 @@ async def connect_room(websocket: WebSocket, room_id: str):
                 "type": "ready"
             })
 
-        while True:
-            data = await websocket.receive_json()
+        window_start = monotonic()
+        media_bytes = 0
 
-            if data.get("type") == "chat-message":
+        while True:
+            event = await websocket.receive()
+            if event["type"] == "websocket.disconnect":
+                break
+
+            packet = event.get("bytes")
+            if packet is not None:
+                if room_id not in relay_rooms or len(participants) != 2:
+                    continue
+
+                audio = len(packet) == 641 and packet[0] == 1
+                video = 4 <= len(packet) <= 64 * 1024 and packet[:3] == b"\x02\xff\xd8"
+                if not (audio or video):
+                    continue
+
+                now = monotonic()
+                if now - window_start >= 1:
+                    window_start, media_bytes = now, 0
+                media_bytes += len(packet)
+                if media_bytes <= 180 * 1024:
+                    for participant in participants.copy():
+                        if participant != websocket:
+                            await participant.send_bytes(packet)
+                continue
+
+            try:
+                data = json.loads(event.get("text") or "")
+            except ValueError:
+                continue
+            if not isinstance(data, dict):
+                continue
+
+            message_type = data.get("type")
+            if message_type == "media-relay-request":
+                if len(participants) == 2 and room_id not in relay_rooms:
+                    relay_rooms.add(room_id)
+                    for participant in participants.copy():
+                        await participant.send_json({"type": "media-relay-start"})
+                continue
+
+            if message_type in ("ready", "user_left", "media-relay-start"):
+                continue
+            if message_type == "media-relay-video-off" and room_id not in relay_rooms:
+                continue
+
+            if message_type == "chat-message":
                 data.setdefault("author", websocket.query_params.get("name", "Собеседник"))
 
 
@@ -69,10 +117,11 @@ async def connect_room(websocket: WebSocket, room_id: str):
                 if participant != websocket:
                     await participant.send_json(data)
 
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, RuntimeError):
         pass
 
     finally:
+        relay_rooms.discard(room_id)
         if websocket in participants:
             participants.remove(websocket)
 

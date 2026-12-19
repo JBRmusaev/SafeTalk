@@ -296,6 +296,21 @@
             background: #050d12;
         }
 
+        #relayVideo {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        #relayAudioBtn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 4;
+        }
+
         .tile-placeholder {
             position: absolute;
             inset: 0;
@@ -946,6 +961,8 @@
             <!-- Видео собеседника -->
             <div class="video-tile" id="remoteTile">
                 <video id="remoteVideo" autoplay playsinline></video>
+                <img id="relayVideo" class="hidden" alt="">
+                <button type="button" class="btn-copy hidden" id="relayAudioBtn">Включить звук звонка</button>
 
                 <div class="tile-placeholder" id="remotePlaceholder">
                     <div class="avatar-circle">
@@ -1069,6 +1086,7 @@
 
     <div class="toast" id="toast"></div>
 
+    <script src="/assets/media-relay.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", async function () {
             const params = new URLSearchParams(window.location.search);
@@ -1117,7 +1135,10 @@
             let localStream = null;
             let screenStream = null;
             let peerConnection = null;
+            let relay = null;
+            let relayTimer = null;
             let socket = null;
+            const relayAudioBtn = document.getElementById("relayAudioBtn");
             let isMicEnabled = true;
             let isCamEnabled = true;
             let isScreenSharing = false;
@@ -1265,13 +1286,59 @@
                 }
             }
 
+            function scheduleRelay(delay) {
+                window.clearTimeout(relayTimer);
+                relayTimer = window.setTimeout(function () {
+                    if (!relay && peerConnection?.connectionState !== "connected") {
+                        sendSignal({ type: "media-relay-request" });
+                    }
+                }, delay);
+            }
+
+            function stopRelay() {
+                window.clearTimeout(relayTimer);
+                relay?.stop();
+                relay = null;
+                relayAudioBtn.classList.add("hidden");
+                remoteVideo.classList.remove("hidden");
+            }
+
+            relayAudioBtn.addEventListener("click", function () {
+                relay?.enableAudio();
+            });
+
+            function startRelay() {
+                if (relay) return;
+                window.clearTimeout(relayTimer);
+                const oldConnection = peerConnection;
+                peerConnection = null;
+                oldConnection?.close();
+                pendingCandidates = [];
+                remoteVideo.srcObject = null;
+                remoteVideo.classList.add("hidden");
+                const placeholder = document.getElementById("remotePlaceholder");
+                document.getElementById("remotePlaceholderTitle").textContent = "Видео собеседника";
+                document.getElementById("remotePlaceholderSub").textContent = "Камера выключена или видео ещё подключается";
+                placeholder.classList.remove("hidden");
+
+                relay = createMediaRelay({
+                    socket, localStream, localVideo, sendSignal,
+                    remoteImage: document.getElementById("relayVideo"),
+                    onVideo: visible => placeholder.classList.toggle("hidden", visible),
+                    onAudioBlocked: blocked => relayAudioBtn.classList.toggle("hidden", !blocked)
+                });
+                setStatus("connected", "Встреча через сервер");
+            }
+
             function createPeerConnection() {
                 if (peerConnection) {
                     peerConnection.close();
                 }
 
-                peerConnection = new RTCPeerConnection(rtcConfig);
+                const pc = new RTCPeerConnection(rtcConfig);
+                peerConnection = pc;
                 pendingCandidates = [];
+                scheduleRelay(9000);
 
                 if (localStream) {
                     localStream.getTracks().forEach(function (track) {
@@ -1289,17 +1356,16 @@
                     }
                 }
 
-                peerConnection.ontrack = function (event) {
-                    if (event.streams && event.streams[0]) {
+                pc.ontrack = function (event) {
+                    if (peerConnection === pc && event.streams && event.streams[0]) {
                         remoteVideo.srcObject = event.streams[0];
                         document.getElementById("remotePlaceholder").classList.add("hidden");
                         document.getElementById("remoteTile").classList.add("active-peer");
-                        setStatus("connected", "Встреча идет");
                     }
                 };
 
-                peerConnection.onicecandidate = function (event) {
-                    if (event.candidate) {
+                pc.onicecandidate = function (event) {
+                    if (peerConnection === pc && event.candidate) {
                         sendSignal({
                             type: "ice-candidate",
                             candidate: event.candidate
@@ -1307,16 +1373,18 @@
                     }
                 };
 
-                peerConnection.onconnectionstatechange = function () {
-                    const state = peerConnection.connectionState;
-                    if (state === "connected") {
+                pc.onconnectionstatechange = function () {
+                    if (peerConnection !== pc) return;
+                    if (pc.connectionState === "connected") {
+                        window.clearTimeout(relayTimer);
                         setStatus("connected", "Встреча идет");
-                    } else if (state === "disconnected" || state === "failed") {
+                    } else if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
                         setStatus("waiting", "Переподключение...");
+                        scheduleRelay(pc.connectionState === "failed" ? 0 : 3500);
                     }
                 };
 
-                return peerConnection;
+                return pc;
             }
 
             async function flushPendingCandidates() {
@@ -1331,6 +1399,7 @@
             }
 
             function resetRemotePeer(reasonText) {
+                stopRelay();
                 if (peerConnection) {
                     peerConnection.close();
                     peerConnection = null;
@@ -1468,12 +1537,14 @@
             const wsUrl = wsProtocol + "//" + window.location.host + "/ws/" + encodeURIComponent(roomId)
                 + "?name=" + encodeURIComponent(currentUser);
             socket = new WebSocket(wsUrl);
+            socket.binaryType = "arraybuffer";
 
             socket.onopen = function () {
                 setStatus("waiting", "Ожидание участника");
             };
 
             socket.onclose = function () {
+                stopRelay();
                 setStatus("error", "Соединение потеряно");
             };
 
@@ -1481,7 +1552,12 @@
                 setStatus("error", "Ошибка соединения");
             };
 
-            socket.onmessage = async function (event) {
+            async function handleRoomMessage(event) {
+                if (event.data instanceof ArrayBuffer) {
+                    relay?.receive(event.data);
+                    return;
+                }
+
                 let data;
                 try {
                     data = JSON.parse(event.data);
@@ -1489,12 +1565,24 @@
                     return;
                 }
 
+                if (data.type === "media-relay-start") {
+                    startRelay();
+                    return;
+                }
+                if (data.type === "media-relay-video-off") {
+                    relay?.hideVideo();
+                    return;
+                }
+                if (relay && ["ready", "offer", "answer", "ice-candidate"].includes(data.type)) return;
+
                 if (data.type === "ready") {
                     showToast("Собеседник подключился!");
                     addSystemMessage("Собеседник присоединился к встрече");
                     const pc = createPeerConnection();
                     const offer = await pc.createOffer();
+                    if (pc !== peerConnection) return;
                     await pc.setLocalDescription(offer);
+                    if (pc !== peerConnection) return;
                     sendSignal({
                         type: "offer",
                         sdp: pc.localDescription,
@@ -1511,8 +1599,11 @@
                     await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
                     await flushPendingCandidates();
 
+                    if (pc !== peerConnection) return;
                     const answer = await pc.createAnswer();
+                    if (pc !== peerConnection) return;
                     await pc.setLocalDescription(answer);
+                    if (pc !== peerConnection) return;
                     sendSignal({
                         type: "answer",
                         sdp: pc.localDescription,
@@ -1569,6 +1660,13 @@
                         updateChatBadge();
                     }
                 }
+            }
+
+            socket.onmessage = function (event) {
+                handleRoomMessage(event).catch(function (error) {
+                    if (!relay && peerConnection) scheduleRelay(0);
+                    console.warn("SafeTalk call message failed:", error);
+                });
             };
 
             // === Кнопки управления ===
@@ -1669,6 +1767,7 @@
             document.getElementById("inlineStopShareBtn").addEventListener("click", stopScreenShare);
 
             document.getElementById("leaveBtn").addEventListener("click", function () {
+                stopRelay();
                 if (localStream) {
                     localStream.getTracks().forEach(function (t) { t.stop(); });
                 }
@@ -1681,6 +1780,7 @@
             });
 
             window.addEventListener("beforeunload", function () {
+                stopRelay();
                 if (localStream) localStream.getTracks().forEach(function (t) { t.stop(); });
                 if (screenStream) screenStream.getTracks().forEach(function (t) { t.stop(); });
                 if (socket) socket.close();
