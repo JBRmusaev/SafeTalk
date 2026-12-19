@@ -29,7 +29,7 @@ uvicorn backend.main:app --reload
 выполните `python -m database.init`.
 
 
-## 🚀 Установка и запуск на Ubuntu/Deabian Linux
+## 🚀 Установка и запуск на Ubuntu/Debian Linux
 
 1) Переходим в директорию, где хотим создать проект (cd директория).
 2) В этой же директории копируем репозиторий к себе (git clone "https://github.com/SML4545/SafeTalk")
