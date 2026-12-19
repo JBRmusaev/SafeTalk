@@ -7,3 +7,7 @@ DB_PASSWORD=
 
 # Для python
 SECRET_KEY=
+
+# Необязательно. Адреса coturn через запятую и значение static-auth-secret.
+TURN_URLS=
+TURN_SHARED_SECRET=
