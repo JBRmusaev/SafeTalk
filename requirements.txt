@@ -1,0 +1,7 @@
+cryptography>=45.0
+fastapi
+psycopg[binary]>=3.0
+PyJWT
+python-dotenv
+SQLAlchemy>=2.0
+uvicorn[standard]
