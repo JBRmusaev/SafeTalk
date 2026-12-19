@@ -22,18 +22,6 @@ def create_access_token(username: str) -> str:
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def valid_access_token(token: str) -> bool:
-    if not SECRET_KEY:
-        return False
-
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM],
-                             options={"require": ["sub", "exp"]})
-    except jwt.InvalidTokenError:
-        return False
-    return isinstance(payload.get("sub"), str) and bool(payload["sub"])
-
-
 def hash_password(password: str) -> str:
     hasher = Argon2id(
         salt=os.urandom(16),
