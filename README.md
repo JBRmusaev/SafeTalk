@@ -56,7 +56,21 @@ SECRET_KEY = aaa9879776a9aaafdsfsadfe
 
 ## Видеозвонки между разными сетями
 
-Если прямое WebRTC-соединение блокируется сетью, подключите публичный coturn.
+Если прямое WebRTC-соединение блокируется сетью, подключите управляемый
+Cloudflare TURN или свой публичный coturn. При повторной попытке SafeTalk
+использует ретранслятор, если браузер получил данные для подключения к нему.
+
+### Cloudflare Realtime TURN
+
+В Cloudflare Dashboard откройте **Realtime → TURN Server** и создайте ключ.
+В **Environment** сервиса SafeTalk на Render сохраните `CLOUDFLARE_TURN_KEY_ID` (ID ключа) и `CLOUDFLARE_TURN_KEY_SECRET` (его секрет), затем выполните деплой.
+Используйте ключ TURN, показанный при создании, без общего API-токена аккаунта.
+SafeTalk запрашивает у Cloudflare временные данные для двух участников, а
+секрет остаётся на сервере. Создание комнат в этом режиме требует входа в
+SafeTalk. Гости по-прежнему подключаются по приглашению.
+
+### Собственный coturn
+
 Включите на нём `use-auth-secret` и установите `static-auth-secret`. В Environment
 сервиса SafeTalk на Render добавьте:
 
