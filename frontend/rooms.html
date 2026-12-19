@@ -1122,10 +1122,6 @@
             let isCamEnabled = true;
             let isScreenSharing = false;
             let pendingCandidates = [];
-            let outboundCandidates = null;
-            let isOfferer = false;
-            let retryUsed = false;
-            let mediaTimer = null;
             let unreadCount = 0;
             let isChatOpen = false;
 
@@ -1269,76 +1265,18 @@
                 }
             }
 
-            function clearMediaTimer() {
-                window.clearTimeout(mediaTimer);
-                mediaTimer = null;
-            }
-
-            function scheduleMediaCheck(pc, delay) {
-                clearMediaTimer();
-                mediaTimer = window.setTimeout(async function () {
-                    mediaTimer = null;
-                    if (pc !== peerConnection || pc.connectionState === "connected" ||
-                        !socket || socket.readyState !== WebSocket.OPEN) return;
-
-                    if (!isOfferer || retryUsed || pc.signalingState !== "stable") {
-                        setStatus("error", "Видео и звук не подключились");
-                        return;
-                    }
-
-                    retryUsed = true;
-                    setStatus("waiting", "Переподключение видео…");
-                    try {
-                        await sendOffer(pc, true);
-                        if (pc === peerConnection && pc.connectionState !== "connected") {
-                            scheduleMediaCheck(pc, 20000);
-                        }
-                    } catch (error) {
-                        if (pc === peerConnection) setStatus("error", "Видео и звук не подключились");
-                        console.warn("WebRTC restart failed:", error);
-                    }
-                }, delay);
-            }
-
-            async function publishDescription(pc, description, retry = false) {
-                const candidates = [];
-                outboundCandidates = candidates;
-                try {
-                    await pc.setLocalDescription(description);
-                    if (pc !== peerConnection) return;
-                    sendSignal({
-                        type: pc.localDescription.type,
-                        sdp: pc.localDescription,
-                        name: currentUser,
-                        retry
-                    });
-                    candidates.forEach(candidate => sendSignal({ type: "ice-candidate", candidate }));
-                } finally {
-                    if (outboundCandidates === candidates) outboundCandidates = null;
-                }
-            }
-
-            async function sendOffer(pc, retry = false) {
-                const offer = await pc.createOffer({ iceRestart: retry });
-                if (pc === peerConnection) await publishDescription(pc, offer, retry);
-            }
-
             function createPeerConnection() {
-                clearMediaTimer();
-                retryUsed = false;
                 if (peerConnection) {
                     peerConnection.close();
                 }
 
-                const pc = new RTCPeerConnection(rtcConfig);
-                peerConnection = pc;
+                peerConnection = new RTCPeerConnection(rtcConfig);
+                pendingCandidates = [];
 
-                const tracks = localStream ? localStream.getTracks() : [];
-                tracks.forEach(track => pc.addTrack(track, localStream));
-                for (const kind of ["audio", "video"]) {
-                    if (!tracks.some(track => track.kind === kind)) {
-                        pc.addTransceiver(kind, { direction: "recvonly" });
-                    }
+                if (localStream) {
+                    localStream.getTracks().forEach(function (track) {
+                        peerConnection.addTrack(track, localStream);
+                    });
                 }
 
                 if (isScreenSharing && screenStream) {
@@ -1356,34 +1294,29 @@
                         remoteVideo.srcObject = event.streams[0];
                         document.getElementById("remotePlaceholder").classList.add("hidden");
                         document.getElementById("remoteTile").classList.add("active-peer");
-                    }
-                };
-
-                pc.onicecandidate = function (event) {
-                    if (pc !== peerConnection || !event.candidate) return;
-                    if (outboundCandidates) {
-                        outboundCandidates.push(event.candidate);
-                    } else {
-                        sendSignal({ type: "ice-candidate", candidate: event.candidate });
-                    }
-                };
-
-                pc.onconnectionstatechange = function () {
-                    if (pc !== peerConnection) return;
-                    if (pc.connectionState === "connected") {
-                        clearMediaTimer();
-                        retryUsed = false;
                         setStatus("connected", "Встреча идет");
-                    } else if (pc.connectionState === "disconnected") {
-                        setStatus("waiting", "Связь прервалась, проверяем соединение…");
-                        scheduleMediaCheck(pc, 4000);
-                    } else if (pc.connectionState === "failed") {
-                        scheduleMediaCheck(pc, 0);
                     }
                 };
 
-                scheduleMediaCheck(pc, 20000);
-                return pc;
+                peerConnection.onicecandidate = function (event) {
+                    if (event.candidate) {
+                        sendSignal({
+                            type: "ice-candidate",
+                            candidate: event.candidate
+                        });
+                    }
+                };
+
+                peerConnection.onconnectionstatechange = function () {
+                    const state = peerConnection.connectionState;
+                    if (state === "connected") {
+                        setStatus("connected", "Встреча идет");
+                    } else if (state === "disconnected" || state === "failed") {
+                        setStatus("waiting", "Переподключение...");
+                    }
+                };
+
+                return peerConnection;
             }
 
             async function flushPendingCandidates() {
@@ -1398,10 +1331,6 @@
             }
 
             function resetRemotePeer(reasonText) {
-                clearMediaTimer();
-                pendingCandidates = [];
-                outboundCandidates = null;
-                isOfferer = false;
                 if (peerConnection) {
                     peerConnection.close();
                     peerConnection = null;
@@ -1545,7 +1474,6 @@
             };
 
             socket.onclose = function () {
-                clearMediaTimer();
                 setStatus("error", "Соединение потеряно");
             };
 
@@ -1553,14 +1481,7 @@
                 setStatus("error", "Ошибка соединения");
             };
 
-            let incomingSignals = Promise.resolve();
-            socket.onmessage = function (event) {
-                incomingSignals = incomingSignals.then(() => handleSignal(event)).catch(function (error) {
-                    console.warn("WebRTC signaling failed:", error);
-                });
-            };
-
-            async function handleSignal(event) {
+            socket.onmessage = async function (event) {
                 let data;
                 try {
                     data = JSON.parse(event.data);
@@ -1568,34 +1489,35 @@
                     return;
                 }
 
-                if (data.type === "ice-config") {
-                    rtcConfig.iceServers = rtcConfig.iceServers.filter(server => !server.username);
-                    rtcConfig.iceServers.push(...data.iceServers);
-                }
-
-                else if (data.type === "ready") {
+                if (data.type === "ready") {
                     showToast("Собеседник подключился!");
                     addSystemMessage("Собеседник присоединился к встрече");
-                    isOfferer = true;
-                    setStatus("waiting", "Подключаем видео и звук…");
-                    await sendOffer(createPeerConnection());
+                    const pc = createPeerConnection();
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    sendSignal({
+                        type: "offer",
+                        sdp: pc.localDescription,
+                        name: currentUser
+                    });
                 }
 
                 else if (data.type === "offer") {
                     if (data.name) {
                         document.getElementById("remoteNameTag").textContent = data.name;
                     }
-                    if (!data.retry || !peerConnection) {
-                        isOfferer = false;
-                        addSystemMessage("Собеседник присоединился к встрече");
-                    }
-                    setStatus("waiting", data.retry ? "Переподключение видео…" : "Подключаем видео и звук…");
-                    const pc = data.retry && peerConnection ? peerConnection : createPeerConnection();
-                    if (data.retry) scheduleMediaCheck(pc, 20000);
-                    await pc.setRemoteDescription(data.sdp);
+                    addSystemMessage("Собеседник присоединился к встрече");
+                    const pc = createPeerConnection();
+                    await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
                     await flushPendingCandidates();
 
-                    await publishDescription(pc, await pc.createAnswer());
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    sendSignal({
+                        type: "answer",
+                        sdp: pc.localDescription,
+                        name: currentUser
+                    });
                     sendSignal({ type: "media-state", mic: isMicEnabled });
                 }
 
@@ -1647,7 +1569,7 @@
                         updateChatBadge();
                     }
                 }
-            }
+            };
 
             // === Кнопки управления ===
             document.getElementById("toggleMicBtn").addEventListener("click", function () {

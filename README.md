@@ -53,17 +53,3 @@ DB_PASSWORD=...
 # Для python
 SECRET_KEY = aaa9879776a9aaafdsfsadfe
 ```
-
-## Видеозвонки между разными сетями
-
-Если прямое WebRTC-соединение блокируется сетью, подключите публичный coturn.
-Включите на нём `use-auth-secret` и установите `static-auth-secret`. В Environment
-сервиса SafeTalk на Render добавьте:
-
-- `TURN_URLS` — адреса ретранслятора через запятую, например
-  `turn:relay.example.com:3478?transport=udp,turns:relay.example.com:5349?transport=tcp`.
-- `TURN_SHARED_SECRET` — значение `static-auth-secret` из конфигурации coturn.
-
-После деплоя SafeTalk выдаёт участникам комнаты временные учётные данные TURN
-по WebSocket. Общий секрет хранится на сервере. Настройте на ретрансляторе лимиты
-трафика и сессий, особенно если гости могут создавать комнаты.
