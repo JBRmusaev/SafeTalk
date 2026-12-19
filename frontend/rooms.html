@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SafeTalk — Видеовстреча</title>
     <style>
         :root {
@@ -763,8 +763,22 @@
             :root { --chat-width: 320px; }
         }
 
-        /* На узких экранах чат выезжает поверх — иначе видео станет нечитаемым */
+        /* На узких экранах чат открывается поверх видео между шапкой и кнопками. */
         @media (max-width: 860px) {
+            body {
+                position: fixed;
+                inset-inline: 0;
+                top: var(--room-viewport-top, 0px);
+                width: 100%;
+                height: var(--room-viewport-height, 100vh);
+                padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+            }
+            @supports (height: 100dvh) {
+                body { height: var(--room-viewport-height, 100dvh); }
+            }
+            header, footer {
+                flex-shrink: 0;
+            }
             main {
                 flex-direction: column;
                 padding: 8px 16px;
@@ -780,29 +794,56 @@
                 max-height: 36vh;
                 aspect-ratio: auto;
             }
+            .chat-panel,
+            .chat-panel.open {
+                width: min(360px, calc(100% - 16px));
+            }
             .chat-panel {
-                position: fixed;
-                top: 0;
-                right: 0;
-                bottom: 0;
-                width: min(360px, 88vw);
-                border-radius: 0;
+                position: absolute;
+                inset: 0 8px 0 auto;
                 z-index: 150;
-                transform: translateX(100%);
+                background: #102530;
+                transform: translateX(calc(100% + 8px));
                 transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
                 margin: 0;
             }
             .chat-panel.open {
-                width: min(360px, 88vw);
                 transform: translateX(0);
             }
             .chat-inner {
                 width: 100%;
             }
+            .chat-input {
+                font-size: 16px;
+            }
             header {
-                padding: 12px 16px;
+                padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
                 flex-wrap: wrap;
             }
+            body.room-viewport-short:has(.chat-panel.open) > header {
+                display: none;
+            }
+            footer {
+                padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+            }
+            .controls-dock {
+                max-width: 100%;
+                gap: 6px;
+                padding: 6px;
+            }
+            .ctrl-btn,
+            .btn-leave {
+                height: 44px;
+            }
+            .ctrl-btn {
+                width: 44px;
+                min-width: 0;
+            }
+            .btn-leave {
+                padding-inline: 10px;
+                white-space: nowrap;
+            }
+            .divider,
             .room-id-label { display: none; }
         }
     </style>
@@ -934,7 +975,7 @@
         </div>
 
         <!-- ЧАТ: колонка справа, сжимает видео -->
-        <aside class="chat-panel" id="chatPanel">
+        <aside class="chat-panel" id="chatPanel" inert>
             <div class="chat-inner">
                 <div class="chat-header">
                     <div class="chat-title">
@@ -1007,7 +1048,7 @@
                 </svg>
             </button>
 
-            <button type="button" class="ctrl-btn" id="toggleChatBtn" title="Чат">
+            <button type="button" class="ctrl-btn" id="toggleChatBtn" title="Чат" aria-controls="chatPanel" aria-expanded="false">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
@@ -1053,6 +1094,25 @@
             const chatInput = document.getElementById("chatInput");
             const chatBadge = document.getElementById("chatBadge");
             const toggleChatBtn = document.getElementById("toggleChatBtn");
+            const mobileLayout = window.matchMedia("(max-width: 860px)");
+            const visualViewport = window.visualViewport;
+
+            function syncRoomViewport() {
+                if (!mobileLayout.matches || Math.abs(visualViewport.scale - 1) > 0.01) return;
+
+                const body = document.body;
+                body.style.setProperty("--room-viewport-height", visualViewport.height + "px");
+                body.style.setProperty("--room-viewport-top", visualViewport.offsetTop + "px");
+                body.classList.toggle("room-viewport-short", visualViewport.height < 320);
+            }
+
+            // При открытии клавиатуры видимая высота может меняться без изменения CSS viewport.
+            if (visualViewport) {
+                visualViewport.addEventListener("resize", syncRoomViewport);
+                visualViewport.addEventListener("scroll", syncRoomViewport);
+                mobileLayout.addEventListener("change", syncRoomViewport);
+                syncRoomViewport();
+            }
 
             let localStream = null;
             let screenStream = null;
@@ -1344,16 +1404,23 @@
             function openChat() {
                 isChatOpen = true;
                 chatPanel.classList.add("open");
+                chatPanel.inert = false;
+                toggleChatBtn.setAttribute("aria-expanded", "true");
                 toggleChatBtn.classList.add("active-feature");
                 unreadCount = 0;
                 updateChatBadge();
                 scrollChatToBottom();
-                setTimeout(function () { chatInput.focus(); }, 300);
+                if (!mobileLayout.matches) chatInput.focus({ preventScroll: true });
             }
 
             function closeChat() {
                 isChatOpen = false;
+                if (chatPanel.contains(document.activeElement)) {
+                    toggleChatBtn.focus({ preventScroll: true });
+                }
+                chatPanel.inert = true;
                 chatPanel.classList.remove("open");
+                toggleChatBtn.setAttribute("aria-expanded", "false");
                 toggleChatBtn.classList.remove("active-feature");
             }
 
