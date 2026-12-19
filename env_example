@@ -11,7 +11,3 @@ SECRET_KEY=
 # Необязательно. Адреса coturn через запятую и значение static-auth-secret.
 TURN_URLS=
 TURN_SHARED_SECRET=
-
-# Необязательно. ID и секрет ключа Realtime TURN из Cloudflare Dashboard.
-CLOUDFLARE_TURN_KEY_ID=
-CLOUDFLARE_TURN_KEY_SECRET=
