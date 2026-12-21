@@ -290,7 +290,7 @@
             transform: scaleX(-1);
         }
 
-        #localVideo.screen-mode {
+        video.screen-mode {
             object-fit: contain;
             transform: none !important;
             background: #050d12;
@@ -304,7 +304,7 @@
             object-fit: contain;
         }
 
-        #relayAudioBtn {
+        #callAudioBtn {
             position: absolute;
             top: 8px;
             right: 8px;
@@ -962,7 +962,7 @@
             <div class="video-tile" id="remoteTile">
                 <video id="remoteVideo" autoplay playsinline></video>
                 <img id="relayVideo" class="hidden" alt="">
-                <button type="button" class="btn-copy hidden" id="relayAudioBtn">Включить звук звонка</button>
+                <button type="button" class="btn-copy hidden" id="callAudioBtn">Включить звук звонка</button>
 
                 <div class="tile-placeholder" id="remotePlaceholder">
                     <div class="avatar-circle">
@@ -1135,10 +1135,16 @@
             let localStream = null;
             let screenStream = null;
             let peerConnection = null;
+            let videoSender = null;
             let relay = null;
             let relayTimer = null;
             let socket = null;
-            const relayAudioBtn = document.getElementById("relayAudioBtn");
+            const callAudioBtn = document.getElementById("callAudioBtn");
+            const remoteTile = document.getElementById("remoteTile");
+            const remotePlaceholder = document.getElementById("remotePlaceholder");
+            const shareScreenBtn = document.getElementById("shareScreenBtn");
+            let remoteCamera = null;
+            let remoteScreen = false;
             let isMicEnabled = true;
             let isCamEnabled = true;
             let isScreenSharing = false;
@@ -1208,29 +1214,32 @@
 
             // === Медиа ===
             async function initMedia() {
+                const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+                const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
                 try {
-                    localStream = await navigator.mediaDevices.getUserMedia({
-                        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-                        audio: { echoCancellation: true, noiseSuppression: true }
-                    });
-                    localVideo.srcObject = localStream;
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio, video });
                 } catch (err) {
-                    try {
-                        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                        localVideo.srcObject = localStream;
-                        isCamEnabled = false;
-                        updateCamUI();
-                        showToast("Камера не найдена — включен только микрофон");
-                    } catch (audioErr) {
-                        localStream = new MediaStream();
-                        isCamEnabled = false;
-                        isMicEnabled = false;
-                        updateCamUI();
-                        updateMicUI();
-                        document.getElementById("localPlaceholderTitle").textContent = "Нет доступа к камере и микрофону";
-                        document.getElementById("localPlaceholderSub").textContent = "Разрешите доступ в настройках браузера, чтобы собеседник вас видел";
-                        showToast("Нет доступа к камере и микрофону");
+                    localStream = new MediaStream();
+                    if (navigator.mediaDevices?.getUserMedia) {
+                        const results = await Promise.allSettled([
+                            navigator.mediaDevices.getUserMedia({ audio }),
+                            navigator.mediaDevices.getUserMedia({ video })
+                        ]);
+                        for (const result of results) {
+                            if (result.status === "fulfilled") {
+                                result.value.getTracks().forEach(track => localStream.addTrack(track));
+                            }
+                        }
                     }
+                }
+                isCamEnabled = localStream.getVideoTracks().length > 0;
+                isMicEnabled = localStream.getAudioTracks().length > 0;
+                localVideo.srcObject = localStream;
+                if (!isCamEnabled && !isMicEnabled) {
+                    document.getElementById("localPlaceholderTitle").textContent = "Нет доступа к камере и микрофону";
+                    document.getElementById("localPlaceholderSub").textContent = "Проверьте разрешения браузера";
+                } else if (!isCamEnabled || !isMicEnabled) {
+                    showToast(isCamEnabled ? "Микрофон недоступен" : "Камера недоступна");
                 }
             }
 
@@ -1286,6 +1295,34 @@
                 }
             }
 
+            function sendMediaState() {
+                sendSignal({ type: "media-state", mic: isMicEnabled, camera: isCamEnabled, screen: isScreenSharing });
+            }
+
+            function showRemoteVideo(visible) {
+                remotePlaceholder.classList.toggle("hidden", visible);
+                remoteTile.classList.toggle("active-peer", visible);
+            }
+
+            function updateRemoteVideo() {
+                if (relay) return;
+                const track = remoteVideo.srcObject?.getVideoTracks()[0];
+                showRemoteVideo(Boolean(track && !track.muted && (remoteScreen || remoteCamera !== false)));
+            }
+
+            async function playRemoteVideo() {
+                const stream = remoteVideo.srcObject;
+                if (!stream) return;
+                try {
+                    await remoteVideo.play();
+                    if (remoteVideo.srcObject === stream) callAudioBtn.classList.add("hidden");
+                } catch (error) {
+                    if (error.name === "NotAllowedError" && remoteVideo.srcObject === stream) {
+                        callAudioBtn.classList.remove("hidden");
+                    }
+                }
+            }
+
             function scheduleRelay(delay) {
                 window.clearTimeout(relayTimer);
                 relayTimer = window.setTimeout(function () {
@@ -1299,12 +1336,13 @@
                 window.clearTimeout(relayTimer);
                 relay?.stop();
                 relay = null;
-                relayAudioBtn.classList.add("hidden");
+                callAudioBtn.classList.add("hidden");
                 remoteVideo.classList.remove("hidden");
             }
 
-            relayAudioBtn.addEventListener("click", function () {
-                relay?.enableAudio();
+            callAudioBtn.addEventListener("click", function () {
+                if (relay) relay.enableAudio();
+                else playRemoteVideo();
             });
 
             function startRelay() {
@@ -1312,21 +1350,22 @@
                 window.clearTimeout(relayTimer);
                 const oldConnection = peerConnection;
                 peerConnection = null;
+                videoSender = null;
                 oldConnection?.close();
                 pendingCandidates = [];
                 remoteVideo.srcObject = null;
                 remoteVideo.classList.add("hidden");
-                const placeholder = document.getElementById("remotePlaceholder");
                 document.getElementById("remotePlaceholderTitle").textContent = "Видео собеседника";
                 document.getElementById("remotePlaceholderSub").textContent = "Камера выключена или видео ещё подключается";
-                placeholder.classList.remove("hidden");
+                showRemoteVideo(false);
 
                 relay = createMediaRelay({
                     socket, localStream, localVideo, sendSignal,
                     remoteImage: document.getElementById("relayVideo"),
-                    onVideo: visible => placeholder.classList.toggle("hidden", visible),
-                    onAudioBlocked: blocked => relayAudioBtn.classList.toggle("hidden", !blocked)
+                    onVideo: showRemoteVideo,
+                    onAudioBlocked: blocked => callAudioBtn.classList.toggle("hidden", !blocked)
                 });
+                sendMediaState();
                 setStatus("connected", "Встреча через сервер");
             }
 
@@ -1337,31 +1376,27 @@
 
                 const pc = new RTCPeerConnection(rtcConfig);
                 peerConnection = pc;
-                pendingCandidates = [];
-                scheduleRelay(9000);
+                videoSender = null;
+                setStatus("waiting", "Устанавливаем видеосвязь…");
+                scheduleRelay(15000);
 
-                if (localStream) {
-                    localStream.getTracks().forEach(function (track) {
-                        peerConnection.addTrack(track, localStream);
-                    });
-                }
-
-                if (isScreenSharing && screenStream) {
-                    const screenTrack = screenStream.getVideoTracks()[0];
-                    const sender = peerConnection.getSenders().find(function (s) {
-                        return s.track && s.track.kind === "video";
-                    });
-                    if (sender && screenTrack) {
-                        sender.replaceTrack(screenTrack);
-                    }
-                }
+                const incoming = new MediaStream();
+                document.getElementById("remotePlaceholderTitle").textContent = "Видео собеседника";
+                document.getElementById("remotePlaceholderSub").textContent = "Камера выключена или видео ещё подключается";
 
                 pc.ontrack = function (event) {
-                    if (peerConnection === pc && event.streams && event.streams[0]) {
-                        remoteVideo.srcObject = event.streams[0];
-                        document.getElementById("remotePlaceholder").classList.add("hidden");
-                        document.getElementById("remoteTile").classList.add("active-peer");
+                    if (peerConnection !== pc) return;
+                    incoming.addTrack(event.track);
+                    if (remoteVideo.srcObject !== incoming) remoteVideo.srcObject = incoming;
+                    if (event.track.kind === "video") {
+                        const update = () => {
+                            if (peerConnection === pc) updateRemoteVideo();
+                        };
+                        event.track.addEventListener("mute", update);
+                        event.track.addEventListener("unmute", update);
+                        update();
                     }
+                    playRemoteVideo();
                 };
 
                 pc.onicecandidate = function (event) {
@@ -1387,11 +1422,30 @@
                 return pc;
             }
 
-            async function flushPendingCandidates() {
-                while (pendingCandidates.length > 0 && peerConnection && peerConnection.remoteDescription) {
+            async function attachLocalMedia(pc, answering) {
+                for (const kind of ["audio", "video"]) {
+                    if (pc !== peerConnection) return;
+                    const track = kind === "audio" ? localStream.getAudioTracks()[0] :
+                        screenStream?.getVideoTracks()[0] || localStream.getVideoTracks()[0];
+                    if (!answering) {
+                        const transceiver = pc.addTransceiver(track || kind, { streams: [localStream] });
+                        if (kind === "video") videoSender = transceiver.sender;
+                        continue;
+                    }
+                    const transceiver = pc.getTransceivers().find(item => item.receiver.track.kind === kind);
+                    if (!transceiver) continue;
+                    transceiver.direction = "sendrecv";
+                    transceiver.sender.setStreams?.(localStream);
+                    if (kind === "video") videoSender = transceiver.sender;
+                    if (track) await transceiver.sender.replaceTrack(track);
+                }
+            }
+
+            async function flushPendingCandidates(pc) {
+                while (pendingCandidates.length > 0 && peerConnection === pc && pc.remoteDescription) {
                     const candidate = pendingCandidates.shift();
                     try {
-                        await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+                        await pc.addIceCandidate(new RTCIceCandidate(candidate));
                     } catch (e) {
                         console.warn("addIceCandidate failed:", e);
                     }
@@ -1404,12 +1458,16 @@
                     peerConnection.close();
                     peerConnection = null;
                 }
+                videoSender = null;
+                pendingCandidates = [];
+                remoteCamera = null;
+                remoteScreen = false;
+                remoteVideo.classList.remove("screen-mode");
                 remoteVideo.srcObject = null;
-                document.getElementById("remoteTile").classList.remove("active-peer");
+                showRemoteVideo(false);
                 document.getElementById("remoteMutedBadge").classList.add("hidden");
                 document.getElementById("remotePlaceholderTitle").textContent = reasonText || "Ожидание собеседника...";
                 document.getElementById("remotePlaceholderSub").textContent = "Отправьте ссылку-приглашение, чтобы второй участник подключился";
-                document.getElementById("remotePlaceholder").classList.remove("hidden");
                 setStatus("waiting", "Ожидание участника");
             }
 
@@ -1544,8 +1602,8 @@
             };
 
             socket.onclose = function () {
-                stopRelay();
-                setStatus("error", "Соединение потеряно");
+                if (peerConnection?.connectionState !== "connected") resetRemotePeer("Соединение потеряно");
+                setStatus("error", "Связь с сервером потеряна");
             };
 
             socket.onerror = function () {
@@ -1579,6 +1637,8 @@
                     showToast("Собеседник подключился!");
                     addSystemMessage("Собеседник присоединился к встрече");
                     const pc = createPeerConnection();
+                    await attachLocalMedia(pc, false);
+                    if (pc !== peerConnection) return;
                     const offer = await pc.createOffer();
                     if (pc !== peerConnection) return;
                     await pc.setLocalDescription(offer);
@@ -1597,7 +1657,8 @@
                     addSystemMessage("Собеседник присоединился к встрече");
                     const pc = createPeerConnection();
                     await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-                    await flushPendingCandidates();
+                    await flushPendingCandidates(pc);
+                    await attachLocalMedia(pc, true);
 
                     if (pc !== peerConnection) return;
                     const answer = await pc.createAnswer();
@@ -1609,17 +1670,18 @@
                         sdp: pc.localDescription,
                         name: currentUser
                     });
-                    sendSignal({ type: "media-state", mic: isMicEnabled });
+                    sendMediaState();
                 }
 
                 else if (data.type === "answer") {
                     if (data.name) {
                         document.getElementById("remoteNameTag").textContent = data.name;
                     }
-                    if (peerConnection) {
-                        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp));
-                        await flushPendingCandidates();
-                        sendSignal({ type: "media-state", mic: isMicEnabled });
+                    const pc = peerConnection;
+                    if (pc) {
+                        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+                        await flushPendingCandidates(pc);
+                        if (pc === peerConnection) sendMediaState();
                     }
                 }
 
@@ -1637,11 +1699,11 @@
 
                 else if (data.type === "media-state") {
                     const badge = document.getElementById("remoteMutedBadge");
-                    if (data.mic === false) {
-                        badge.classList.remove("hidden");
-                    } else {
-                        badge.classList.add("hidden");
-                    }
+                    badge.classList.toggle("hidden", data.mic !== false);
+                    if (typeof data.camera === "boolean") remoteCamera = data.camera;
+                    if (typeof data.screen === "boolean") remoteScreen = data.screen;
+                    remoteVideo.classList.toggle("screen-mode", remoteScreen);
+                    updateRemoteVideo();
                 }
 
                 else if (data.type === "user_left") {
@@ -1680,7 +1742,7 @@
                 isMicEnabled = !isMicEnabled;
                 audioTrack.enabled = isMicEnabled;
                 updateMicUI();
-                sendSignal({ type: "media-state", mic: isMicEnabled });
+                sendMediaState();
             });
 
             document.getElementById("toggleCamBtn").addEventListener("click", function () {
@@ -1697,6 +1759,7 @@
                 isCamEnabled = !isCamEnabled;
                 videoTrack.enabled = isCamEnabled;
                 updateCamUI();
+                sendMediaState();
             });
 
             async function stopScreenShare() {
@@ -1705,62 +1768,63 @@
                 screenStream = null;
                 isScreenSharing = false;
 
-                const camTrack = localStream ? localStream.getVideoTracks()[0] : null;
-                if (peerConnection && camTrack) {
-                    const sender = peerConnection.getSenders().find(function (s) {
-                        return s.track && s.track.kind === "video";
-                    });
-                    if (sender) {
-                        try { await sender.replaceTrack(camTrack); } catch (e) {}
-                    }
-                }
-
                 localVideo.srcObject = localStream;
                 localVideo.classList.remove("screen-mode");
                 if (isCamEnabled) localVideo.classList.add("mirrored");
                 document.getElementById("screenTopBar").classList.add("hidden");
                 document.getElementById("localTile").classList.remove("sharing-screen");
-                document.getElementById("shareScreenBtn").classList.remove("active-feature");
+                shareScreenBtn.classList.remove("active-feature");
                 updateCamUI();
+                sendMediaState();
+
+                const sender = videoSender;
+                try {
+                    await sender?.replaceTrack(localStream.getVideoTracks()[0] || null);
+                } catch (error) {
+                    if (videoSender === sender) {
+                        showToast("Не удалось вернуть камеру. Переключаем звонок на резервный режим");
+                        sendSignal({ type: "media-relay-request" });
+                    }
+                }
             }
 
-            document.getElementById("shareScreenBtn").addEventListener("click", async function () {
+            shareScreenBtn.addEventListener("click", async function () {
                 if (isScreenSharing) {
                     await stopScreenShare();
                     return;
                 }
+                shareScreenBtn.disabled = true;
                 try {
                     screenStream = await navigator.mediaDevices.getDisplayMedia({
-                        video: { cursor: "always" },
+                        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 20, max: 30 } },
                         audio: false
                     });
 
                     const screenTrack = screenStream.getVideoTracks()[0];
+                    screenTrack.contentHint = "detail";
+                    await videoSender?.replaceTrack(screenTrack);
+
                     isScreenSharing = true;
-
-                    if (peerConnection) {
-                        const sender = peerConnection.getSenders().find(function (s) {
-                            return s.track && s.track.kind === "video";
-                        });
-                        if (sender) {
-                            await sender.replaceTrack(screenTrack);
-                        }
-                    }
-
                     localVideo.srcObject = screenStream;
                     localVideo.classList.remove("mirrored");
                     localVideo.classList.add("screen-mode");
                     document.getElementById("screenTopBar").classList.remove("hidden");
                     document.getElementById("localTile").classList.add("sharing-screen");
-                    document.getElementById("shareScreenBtn").classList.add("active-feature");
+                    shareScreenBtn.classList.add("active-feature");
+                    sendMediaState();
 
                     screenTrack.onended = function () {
                         stopScreenShare();
                     };
+                    if (screenTrack.readyState === "ended") await stopScreenShare();
                 } catch (err) {
+                    screenStream?.getTracks().forEach(track => track.stop());
+                    screenStream = null;
                     if (err.name !== "NotAllowedError") {
                         showToast("Не удалось начать демонстрацию экрана");
                     }
+                } finally {
+                    shareScreenBtn.disabled = false;
                 }
             });
 

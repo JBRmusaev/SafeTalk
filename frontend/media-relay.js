@@ -6,12 +6,29 @@ function createMediaRelay({socket, localStream, localVideo, remoteImage, sendSig
     const mic = localStream?.getAudioTracks()[0];
     const canvas = document.createElement("canvas");
     const drawing = canvas.getContext("2d");
+    // Keep enough room in the shared socket for audio and control messages.
+    const videoBytesPerSecond = 170 * 1024;
+    const videoBurst = 64 * 1024;
+    const profiles = {
+        camera: [
+            { width: 352, height: 264, fps: 6, quality: 0.6 },
+            { width: 640, height: 480, fps: 10, quality: 0.68 }
+        ],
+        screen: [
+            { width: 640, height: 480, fps: 3, quality: 0.7 },
+            { width: 960, height: 720, fps: 5, quality: 0.76 }
+        ]
+    };
     let audio;
     let input;
     let encoder;
     let silentOutput;
     let playingAt = 0;
     let sendingVideo = false;
+    let videoCredit = videoBurst;
+    let creditUpdatedAt = performance.now();
+    let nextFrameAt = 0;
+    let lastCongestion = -Infinity;
     let videoWasOn = false;
     let remoteUrl;
     let stopped = false;
@@ -59,11 +76,20 @@ function createMediaRelay({socket, localStream, localVideo, remoteImage, sendSig
             return;
         }
 
-        videoWasOn = true;
-        if (sendingVideo || socket.bufferedAmount >= 32 * 1024 ||
+        const now = performance.now();
+        if (now < nextFrameAt || sendingVideo || socket.readyState !== WebSocket.OPEN ||
             localVideo.readyState < 2 || !localVideo.videoWidth) return;
 
-        const scale = Math.min(1, 352 / localVideo.videoWidth, 264 / localVideo.videoHeight);
+        if (socket.bufferedAmount >= 8 * 1024) {
+            lastCongestion = now;
+            return;
+        }
+
+        const screen = localVideo.classList.contains("screen-mode");
+        const profile = profiles[screen ? "screen" : "camera"][Number(now - lastCongestion >= 2500)];
+        nextFrameAt = now + 1000 / profile.fps - 8;
+
+        const scale = Math.min(1, profile.width / localVideo.videoWidth, profile.height / localVideo.videoHeight);
         const width = Math.max(1, Math.round(localVideo.videoWidth * scale));
         const height = Math.max(1, Math.round(localVideo.videoHeight * scale));
         if (canvas.width !== width || canvas.height !== height) {
@@ -74,12 +100,22 @@ function createMediaRelay({socket, localStream, localVideo, remoteImage, sendSig
         sendingVideo = true;
         canvas.toBlob(function (image) {
             sendingVideo = false;
-            if (track.enabled && track.readyState === "live" && localVideo.srcObject?.getVideoTracks()[0] === track &&
-                image && image.size < 64 * 1024) {
-                sendPacket(new Blob([new Uint8Array([2]), image]), 32 * 1024);
+            if (stopped || !image || !track.enabled || track.readyState !== "live" ||
+                localVideo.srcObject?.getVideoTracks()[0] !== track || socket.readyState !== WebSocket.OPEN) return;
+
+            const encodedAt = performance.now();
+            videoCredit = Math.min(videoBurst, videoCredit + (encodedAt - creditUpdatedAt) * videoBytesPerSecond / 1000);
+            creditUpdatedAt = encodedAt;
+            const packetSize = image.size + 1;
+            if (packetSize > videoCredit || socket.bufferedAmount >= 8 * 1024) {
+                lastCongestion = encodedAt;
+                return;
             }
-        }, "image/jpeg", 0.6);
-    }, 167);
+            socket.send(new Blob([new Uint8Array([2]), image]));
+            videoCredit -= packetSize;
+            videoWasOn = true;
+        }, "image/jpeg", profile.quality);
+    }, 16);
 
     function hideVideo() {
         if (remoteUrl) URL.revokeObjectURL(remoteUrl);

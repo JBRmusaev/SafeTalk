@@ -9,6 +9,23 @@ rooms: dict[str, list[WebSocket]] = {}
 relay_rooms: set[str] = set()
 
 
+class VideoBudget:
+    rate = 200 * 1024
+    burst = 64 * 1024
+
+    def __init__(self):
+        self.credit = self.burst
+        self.updated_at = monotonic()
+
+    def allows(self, packet_size: int, now: float) -> bool:
+        self.credit = min(self.burst, self.credit + (now - self.updated_at) * self.rate)
+        self.updated_at = now
+        if packet_size > self.credit:
+            return False
+        self.credit -= packet_size
+        return True
+
+
 @router.post("/rooms")
 async def create_room(request: Request):
     room_id = uuid4().hex
@@ -61,8 +78,9 @@ async def connect_room(websocket: WebSocket, room_id: str):
                 "type": "ready"
             })
 
-        window_start = monotonic()
-        media_bytes = 0
+        audio_window_start = monotonic()
+        audio_bytes = 0
+        video_budget = VideoBudget()
 
         while True:
             event = await websocket.receive()
@@ -76,17 +94,19 @@ async def connect_room(websocket: WebSocket, room_id: str):
 
                 audio = len(packet) == 641 and packet[0] == 1
                 video = 4 <= len(packet) <= 64 * 1024 and packet[:3] == b"\x02\xff\xd8"
-                if not (audio or video):
+                if audio:
+                    now = monotonic()
+                    if now - audio_window_start >= 1:
+                        audio_window_start, audio_bytes = now, 0
+                    audio_bytes += len(packet)
+                    if audio_bytes > 48 * 1024:
+                        continue
+                elif not video or not video_budget.allows(len(packet), monotonic()):
                     continue
 
-                now = monotonic()
-                if now - window_start >= 1:
-                    window_start, media_bytes = now, 0
-                media_bytes += len(packet)
-                if media_bytes <= 180 * 1024:
-                    for participant in participants.copy():
-                        if participant != websocket:
-                            await participant.send_bytes(packet)
+                for participant in participants.copy():
+                    if participant != websocket:
+                        await participant.send_bytes(packet)
                 continue
 
             try:
